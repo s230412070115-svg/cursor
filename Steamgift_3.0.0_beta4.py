@@ -23,7 +23,7 @@ from FunPayAPI.updater.events import NewMessageEvent, NewOrderEvent
 from telebot.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 NAME = "Steamgift"
-VERSION = "3.0.0-beta3"
+VERSION = "3.0.0-beta4"
 DESCRIPTION = "Steam Gift заказы: проверка профиля, статусы и удобное меню Telegram."
 CREDITS = "margaret_davis13"
 UUID = "b57a9db8-6ee4-4aaa-bd71-c62557ff9aa1"
@@ -360,6 +360,44 @@ def _available_regions(product: dict[str, Any]) -> list[tuple[str, float]]:
     return sorted(result)
 
 
+LOT_CREATE_TIMEOUT = 180.0  # секунд на все запросы к FunPay при создании лота
+
+
+def _http_status(exc: Exception) -> int | None:
+    value = getattr(exc, "status_code", None)
+    if isinstance(value, int):
+        return value
+    response = getattr(exc, "response", None)
+    value = getattr(response, "status_code", None)
+    if isinstance(value, int):
+        return value
+    return 429 if "429" in str(exc) else None
+
+
+def _check_deadline(deadline: float | None, step: str) -> None:
+    if deadline is not None and time.monotonic() >= deadline:
+        raise RuntimeError(f"FunPay отвечает слишком долго (шаг: {step}). Попробуйте ещё раз через пару минут.")
+
+
+def _fp_call(step: str, func: Any, *args: Any, deadline: float | None = None, **kwargs: Any) -> Any:
+    """Вызывает метод FunPay с повторами при 429 и общим дедлайном."""
+    delay = 5.0
+    while True:
+        _check_deadline(deadline, step)
+        try:
+            return func(*args, **kwargs)
+        except Exception as exc:
+            if _http_status(exc) != 429:
+                raise
+            if deadline is not None and time.monotonic() + delay >= deadline:
+                raise RuntimeError(
+                    f"FunPay ограничивает частоту запросов (429, шаг: {step}). Подождите пару минут и попробуйте снова."
+                ) from exc
+            LOGGER.warning("FunPay 429 на шаге '%s', повтор через %.0f с", step, delay)
+            time.sleep(delay)
+            delay = min(delay * 2, 30.0)
+
+
 def _new_lot_form_soup(node_id: int) -> BeautifulSoup:
     """Загружает форму нового лота в старых и новых версиях FunPayAPI."""
     response = CARDINAL.account.method(
@@ -437,13 +475,15 @@ def _select_form_values(node_id: int, region: str) -> dict[str, str]:
     return result
 
 
-def _create_funpay_lot(node_id: int, product: dict[str, Any], region: str, purchase_price: float) -> dict[str, Any]:
+def _create_funpay_lot(node_id: int, product: dict[str, Any], region: str, purchase_price: float,
+                       deadline: float | None = None) -> dict[str, Any]:
     if CARDINAL is None:
         raise RuntimeError("Cardinal не инициализирован")
     texts = _lot_texts(product, region)
     pricing = _calculate_price(purchase_price, product)
-    before = {str(x.id) for x in CARDINAL.account.get_my_subcategory_lots(node_id)}
-    fields = _get_new_lot_fields(node_id)
+    before = {str(x.id) for x in _fp_call(
+        "список лотов раздела", CARDINAL.account.get_my_subcategory_lots, node_id, deadline=deadline)}
+    fields = _fp_call("форма нового лота", _get_new_lot_fields, node_id, deadline=deadline)
     fields.title_ru = texts["title_ru"]
     fields.title_en = texts["title_en"]
     fields.description_ru = texts["desc_ru"]
@@ -456,11 +496,11 @@ def _create_funpay_lot(node_id: int, product: dict[str, Any], region: str, purch
     fields.active = True
     if hasattr(fields, "amount"):
         fields.amount = 999
-    select_values = _select_form_values(node_id, region)
+    select_values = _fp_call("выпадающие списки формы", _select_form_values, node_id, region, deadline=deadline)
     fields.edit_fields(select_values)
-    CARDINAL.account.save_lot(fields)
+    _fp_call("сохранение лота", CARDINAL.account.save_lot, fields, deadline=deadline)
     time.sleep(1)
-    lots = CARDINAL.account.get_my_subcategory_lots(node_id)
+    lots = _fp_call("проверка созданного лота", CARDINAL.account.get_my_subcategory_lots, node_id, deadline=deadline)
     created = next((x for x in lots if str(x.id) not in before), None)
     if created is None:
         prefix = texts["title_ru"][:35].casefold()
@@ -679,26 +719,63 @@ def _catalog_create(call: Any, region: str) -> None:
     temp = TEMP_CATALOG.get(call.from_user.id)
     if not temp or "product_index" not in temp:
         raise RuntimeError("Выбор устарел. Запустите добавление заново")
+    if temp.get("creating"):
+        CARDINAL.telegram.bot.answer_callback_query(call.id, "Лот уже создаётся, подождите…", show_alert=True)
+        return
     product = temp["products"][temp["product_index"]]
     prices = dict(_available_regions(product))
     if region not in prices:
         raise RuntimeError("Товар недоступен в выбранном регионе")
+    temp["creating"] = True
     bot = CARDINAL.telegram.bot
+    chat_id = call.message.chat.id
+    user_id = call.from_user.id
     bot.answer_callback_query(call.id, "Создаю лот…")
-    bot.send_message(call.message.chat.id, "⏳ Создаю и настраиваю лот FunPay…")
-    result = _create_funpay_lot(temp["node_id"], product, region, prices[region])
-    pricing = result["pricing"]
-    lot_id = result["lot_id"]
-    text = ("✅ <b>ЛОТ СОЗДАН</b>\n\n"
-            f"🆔 FunPay: <code>{lot_id}</code>\n"
-            f"🌍 Регион: <b>{region}</b>\n"
-            f"💳 Закупка: <b>{pricing['purchase']:.2f} ₽</b>\n"
-            f"🎁 Начисление: <b>{pricing['reward']:g}%</b>\n"
-            f"📦 Цена лота: <b>{pricing['lot']:.0f} ₽</b>\n"
-            f"👤 Покупатель увидит: <b>≈{pricing['buyer']:.0f} ₽</b>\n"
-            f"💰 Прибыль: <b>{pricing['profit']:.2f} ₽</b>")
-    bot.send_message(call.message.chat.id, text, reply_markup=_back_button())
-    TEMP_CATALOG.pop(call.from_user.id, None)
+    bot.send_message(
+        chat_id,
+        "⏳ Создаю и настраиваю лот FunPay…\n\n"
+        "Обычно это занимает несколько секунд. Если FunPay ограничивает частоту запросов (ошибка 429), "
+        "ожидание может вырасти до минуты — я напишу, когда закончу.",
+    )
+    done = threading.Event()
+
+    def worker() -> None:
+        try:
+            result = _create_funpay_lot(
+                temp["node_id"], product, region, prices[region],
+                deadline=time.monotonic() + LOT_CREATE_TIMEOUT,
+            )
+            pricing = result["pricing"]
+            text = ("✅ <b>ЛОТ СОЗДАН</b>\n\n"
+                    f"🆔 FunPay: <code>{result['lot_id']}</code>\n"
+                    f"🌍 Регион: <b>{region}</b>\n"
+                    f"💳 Закупка: <b>{pricing['purchase']:.2f} ₽</b>\n"
+                    f"🎁 Начисление: <b>{pricing['reward']:g}%</b>\n"
+                    f"📦 Цена лота: <b>{pricing['lot']:.0f} ₽</b>\n"
+                    f"👤 Покупатель увидит: <b>≈{pricing['buyer']:.0f} ₽</b>\n"
+                    f"💰 Прибыль: <b>{pricing['profit']:.2f} ₽</b>")
+            bot.send_message(chat_id, text, reply_markup=_back_button())
+            TEMP_CATALOG.pop(user_id, None)
+        except Exception as exc:
+            LOGGER.exception("Не удалось создать автолот")
+            bot.send_message(chat_id, "❌ Не удалось создать лот: " + html.escape(str(exc)),
+                             reply_markup=_back_button())
+        finally:
+            temp["creating"] = False
+            done.set()
+
+    def watchdog() -> None:
+        if not done.wait(LOT_CREATE_TIMEOUT + 30):
+            temp["creating"] = False
+            bot.send_message(
+                chat_id,
+                "⚠️ FunPay так и не ответил за отведённое время. Лот мог не создаться — "
+                "проверьте раздел на FunPay и при необходимости запустите создание заново.",
+                reply_markup=_back_button(),
+            )
+
+    threading.Thread(target=worker, name="steamgift-lot-create", daemon=True).start()
+    threading.Thread(target=watchdog, name="steamgift-lot-watchdog", daemon=True).start()
 
 def _clean_instruction(text: str) -> str:
     """Убирает повторный заголовок, если он уже добав��ен через меню."""
