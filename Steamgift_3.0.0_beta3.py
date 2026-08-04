@@ -748,6 +748,36 @@ def _catalog_create_worker(tg_chat_id: int, node_id: int, product: dict[str, Any
                            region: str, purchase_price: float) -> None:
     """Создаёт лот в фоне, чтобы не блокировать Telegram-бота на время запросов к FunPay."""
     bot = CARDINAL.telegram.bot
+    done = threading.Event()
+
+    def _watchdog() -> None:
+        minutes = 0
+        while not done.wait(60):
+            minutes += 1
+            try:
+                bot.send_message(
+                    tg_chat_id,
+                    f"⏳ Всё ещё создаю лот — прошло {minutes} мин.\n\n"
+                    "FunPay отвечает очень медленно: почти наверняка он ограничивает частоту "
+                    "запросов (ошибка 429). Проверьте логи Cardinal — там должны быть жёлтые "
+                    "предупреждения «429 (Too Many Requests)». Продолжаю ждать…",
+                )
+            except Exception:
+                pass
+            if minutes >= 5:
+                try:
+                    bot.send_message(
+                        tg_chat_id,
+                        "⚠️ Прошло больше 5 минут — FunPay жёстко лимитирует аккаунт.\n\n"
+                        "Рекомендую перезапустить Cardinal и попробовать позже. Перед повторной "
+                        "попыткой проверьте свои лоты на FunPay: лот мог уже создаться.",
+                        reply_markup=_back_button(),
+                    )
+                except Exception:
+                    pass
+                return
+
+    threading.Thread(target=_watchdog, name="SteamgiftLotCreateWatchdog", daemon=True).start()
     try:
         result = _create_funpay_lot(node_id, product, region, purchase_price)
     except Exception as exc:
@@ -755,6 +785,8 @@ def _catalog_create_worker(tg_chat_id: int, node_id: int, product: dict[str, Any
         bot.send_message(tg_chat_id, "❌ Не удалось создать лот: " + html.escape(str(exc)),
                          reply_markup=_back_button())
         return
+    finally:
+        done.set()
     pricing = result["pricing"]
     lot_id = result["lot_id"]
     text = ("✅ <b>ЛОТ СОЗДАН</b>\n\n"
