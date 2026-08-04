@@ -23,7 +23,7 @@ from FunPayAPI.updater.events import NewMessageEvent, NewOrderEvent
 from telebot.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 NAME = "Steamgift"
-VERSION = "3.0.0-beta3"
+VERSION = "3.0.1"
 DESCRIPTION = "Steam Gift заказы: проверка профиля, статусы и удобное меню Telegram."
 CREDITS = "margaret_davis13"
 UUID = "b57a9db8-6ee4-4aaa-bd71-c62557ff9aa1"
@@ -841,7 +841,7 @@ def _catalog_create(call: Any, region: str) -> None:
     bot.answer_callback_query(call.id, "Создаю лот…")
     bot.send_message(
         call.message.chat.id,
-        "⏳ Создаю и настраиваю лот FunPay…\n\n"
+        f"⏳ Создаю и настраиваю лот FunPay… (плагин v{VERSION})\n\n"
         "Обычно это занимает несколько секунд. Если FunPay ограничивает частоту "
         "запросов (ошибка 429), ожидание может вырасти до минуты — я напишу, когда закончу.",
     )
@@ -1229,7 +1229,7 @@ def _main_menu_text() -> str:
     lots_count = len(CONFIG.get("lots", {}))
     active = sum(1 for value in STATE.get("orders", {}).values() if value.get("status") != "completed")
     return (
-        "🎁 <b>STEAMGIFT — ПАНЕЛЬ УПРАВЛЕНИЯ</b>\n\n"
+        f"🎁 <b>STEAMGIFT — ПАНЕЛЬ УПРАВЛЕНИЯ</b> (v{VERSION})\n\n"
         f"📦 Настроено лотов: <b>{lots_count}</b>\n"
         f"📋 Активных заказов: <b>{active}</b>\n"
         f"⚙️ Состояние: <b>{'включён' if CONFIG.get('enabled', True) else 'выключен'}</b>\n\n"
