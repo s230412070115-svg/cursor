@@ -142,8 +142,8 @@ def _date_text(value: Any = None) -> str:
     return datetime.now().strftime("%d.%m.%Y в %H:%M")
 
 
-def _send_funpay(chat_id: int | str, text: str, chat_name: str | None = None) -> None:
-    if CARDINAL is None:
+def _send_funpay(chat_id: int | str | None, text: str, chat_name: str | None = None) -> None:
+    if CARDINAL is None or chat_id is None:
         return
     try:
         CARDINAL.send_message(chat_id, text, chat_name)
@@ -168,6 +168,43 @@ def _get_lot_id(event: NewOrderEvent) -> int | None:
         if match:
             return int(match.group(1))
     return None
+
+
+def _lot_id_from_full_order(order_id: str) -> int | None:
+    """Фолбэк: запрашивает страницу заказа, где всегда есть ссылка на лот."""
+    if CARDINAL is None:
+        return None
+    try:
+        order = CARDINAL.account.get_order(order_id)
+    except Exception:
+        LOGGER.debug("Не удалось загрузить полный заказ %s", order_id, exc_info=True)
+        return None
+    for attr in ("lot_id", "offer_id"):
+        value = getattr(order, attr, None)
+        if value:
+            try:
+                return int(value)
+            except (TypeError, ValueError):
+                pass
+    source = str(getattr(order, "html", "") or "")
+    for pattern in OFFER_ID_PATTERNS:
+        match = pattern.search(source)
+        if match:
+            return int(match.group(1))
+    return None
+
+
+def _find_lot_by_name(description: str) -> tuple[str | None, dict[str, Any] | None]:
+    """Фолбэк: ищет настроенный лот по совпадению названия с описанием заказа."""
+    text = (description or "").casefold()
+    if not text:
+        return None, None
+    best_id, best_lot, best_len = None, None, 0
+    for lot_id, lot in CONFIG.get("lots", {}).items():
+        name = str(lot.get("name", "")).casefold().strip()
+        if len(name) >= 4 and name in text and len(name) > best_len:
+            best_id, best_lot, best_len = lot_id, lot, len(name)
+    return best_id, best_lot
 
 
 def _normalize_steam_url(text: str) -> str | None:
@@ -372,7 +409,11 @@ def _new_lot_form_soup(node_id: int) -> BeautifulSoup:
             raw = payload["html"]
     except Exception:
         pass
-    return BeautifulSoup(raw, "lxml")
+    try:
+        return BeautifulSoup(raw, "lxml")
+    except Exception:
+        # lxml может отсутствовать в окружении — используем встроенный парсер.
+        return BeautifulSoup(raw, "html.parser")
 
 
 def _get_new_lot_fields(node_id: int) -> Any:
@@ -667,6 +708,8 @@ def _catalog_choose_product(call: Any, index: int) -> None:
     product = temp["products"][index]
     temp["product_index"] = index
     regions = _available_regions(product)
+    if not regions:
+        raise RuntimeError("У товара нет регионов с доступной ценой")
     kb = InlineKeyboardMarkup(row_width=3)
     for region, price in regions:
         kb.add(InlineKeyboardButton(f"{region} — {price:g} ₽", callback_data=f"steamgift:cat_region:{region}"))
@@ -701,7 +744,7 @@ def _catalog_create(call: Any, region: str) -> None:
     TEMP_CATALOG.pop(call.from_user.id, None)
 
 def _clean_instruction(text: str) -> str:
-    """Убирает повторный заголовок, если он уже добав��ен через меню."""
+    """Убирает повторный заголовок, если он уже добавлен через меню."""
     lines = text.strip().splitlines()
     while lines and not lines[0].strip():
         lines.pop(0)
@@ -793,7 +836,7 @@ def _telegram_order_text(order: dict[str, Any]) -> str:
         f"👤 <b>Покупатель:</b> {html.escape(str(order.get('buyer_username', 'Неизвестно')))}\n"
         f"📅 <b>Дата:</b> {html.escape(str(order.get('date_text', '—')))}\n"
         f"🔗 <b>Лот:</b> {lot_url}\n"
-        f"🎮 <b>��рофиль:</b> {html.escape(str(order.get('steam_url', '—')))}\n\n"
+        f"🎮 <b>Профиль:</b> {html.escape(str(order.get('steam_url', '—')))}\n\n"
         "Выберите действие:"
     )
 
@@ -804,21 +847,35 @@ def _notify_telegram(order: dict[str, Any]) -> None:
         return
     CARDINAL.telegram.send_notification(
         _telegram_order_text(order),
-        _order_keyboard(str(order["order_id"]), "confirmed"),
+        _order_keyboard(str(order["order_id"]), str(order.get("status", "confirmed"))),
     )
 
 
 def on_new_order(cardinal: Cardinal, event: NewOrderEvent, *args: Any) -> None:
     if not CONFIG.get("enabled", True):
         return
+    source = event.order
+    order_id = str(source.id)
+
     lot_id = _get_lot_id(event)
     lot = CONFIG.get("lots", {}).get(str(lot_id)) if lot_id else None
+    if lot is None:
+        lot_id = _lot_id_from_full_order(order_id)
+        lot = CONFIG.get("lots", {}).get(str(lot_id)) if lot_id else None
+    if lot is None:
+        lot_id, lot = _find_lot_by_name(str(getattr(source, "description", "") or ""))
     if not lot or not lot.get("enabled", True):
         return
 
-    source = event.order
-    order_id = str(source.id)
-    chat_key = str(source.chat_id)
+    chat_id = getattr(source, "chat_id", None)
+    if not chat_id and cardinal is not None:
+        # В старых версиях FunPayAPI у заказа нет chat_id — ищем чат по имени покупателя.
+        try:
+            chat = cardinal.account.get_chat_by_name(str(source.buyer_username), True)
+            chat_id = getattr(chat, "id", None)
+        except Exception:
+            LOGGER.debug("Не удалось найти чат покупателя %s", source.buyer_username, exc_info=True)
+
     with LOCK:
         if order_id in STATE.setdefault("orders", {}):
             return
@@ -827,7 +884,7 @@ def on_new_order(cardinal: Cardinal, event: NewOrderEvent, *args: Any) -> None:
             "lot_id": lot_id,
             "lot_name": str(lot.get("name") or source.description or "Steam Gift"),
             "buyer_username": str(source.buyer_username),
-            "chat_id": source.chat_id,
+            "chat_id": chat_id,
             "chat_name": str(source.buyer_username),
             "steam_url": None,
             "status": "awaiting_link",
@@ -835,11 +892,17 @@ def on_new_order(cardinal: Cardinal, event: NewOrderEvent, *args: Any) -> None:
             "created_at": int(time.time()),
         }
         STATE["orders"][order_id] = record
-        STATE.setdefault("chats", {})[chat_key] = order_id
+        if chat_id is not None:
+            STATE.setdefault("chats", {})[str(chat_id)] = order_id
         _save_state()
 
+    if chat_id is None:
+        # Чат привяжется автоматически, когда покупатель напишет первое сообщение.
+        LOGGER.warning("Заказ #%s сохранён, но чат покупателя пока не найден", order_id)
+        return
+
     _send_funpay(
-        source.chat_id,
+        chat_id,
         _new_order_message(order_id, record["lot_name"], record["date_text"]),
         str(source.buyer_username),
     )
@@ -894,7 +957,7 @@ def on_new_message(cardinal: Cardinal, event: Any) -> None:
         order_id = STATE.get("chats", {}).get(str(chat_id))
         order = STATE.get("orders", {}).get(str(order_id)) if order_id else None
 
-        # В заказе FunPay chat_id иногда выглядит ка�� users-12345, а во входящем
+        # В заказе FunPay chat_id иногда выглядит как users-12345, а во входящем
         # сообщении приходит уже числовой ID чата. В таком случае находим заказ
         # по имени покупателя и запоминаем настоящий ID чата.
         if not order and chat_name:
@@ -1004,7 +1067,10 @@ def _edit_or_send(call: Any, text: str, keyboard: InlineKeyboardMarkup) -> None:
     bot = CARDINAL.telegram.bot
     try:
         bot.edit_message_text(text, call.message.chat.id, call.message.message_id, reply_markup=keyboard)
-    except Exception:
+    except Exception as exc:
+        # Повторное нажатие той же кнопки — не дублируем сообщение.
+        if "is not modified" in str(exc):
+            return
         bot.send_message(call.message.chat.id, text, reply_markup=keyboard)
 
 
@@ -1194,7 +1260,7 @@ def on_telegram_callback(call: Any) -> None:
         bot.answer_callback_query(call.id); _ask_section(call); return
     if data.startswith("steamgift:cat_product:"):
         try: _catalog_choose_product(call, int(data.rsplit(":", 1)[1])); bot.answer_callback_query(call.id)
-        except Exception as exc: bot.answer_callback_query(call.id, str(exc), show_alert=True)
+        except Exception as exc: bot.answer_callback_query(call.id, str(exc)[:190], show_alert=True)
         return
     if data.startswith("steamgift:cat_region:"):
         try: _catalog_create(call, data.rsplit(":", 1)[1])
@@ -1223,7 +1289,7 @@ def on_telegram_callback(call: Any) -> None:
             return
         keyboard = InlineKeyboardMarkup(row_width=2)
         keyboard.add(
-            InlineKeyboardButton("⛔ Выключить" if lot.get("enabled", True) else "✅ Вк��ючить", callback_data="steamgift:lot_toggle:" + lot_id),
+            InlineKeyboardButton("⛔ Выключить" if lot.get("enabled", True) else "✅ Включить", callback_data="steamgift:lot_toggle:" + lot_id),
             InlineKeyboardButton("🗑 Удалить", callback_data="steamgift:lot_delete:" + lot_id),
         )
         keyboard.add(InlineKeyboardButton("◀️ К списку", callback_data="steamgift:menu_lots"))
@@ -1316,13 +1382,13 @@ def _process_order_button(call: Any) -> None:
             )
         else:
             customer_text = (
-                "━━━━━━��━━━━━━━━━━━\n"
+                "━━━━━━━━━━━━━━━━━━\n"
                 "✅ ЗАКАЗ УСПЕШНО ВЫПОЛНЕН\n"
                 "━━━━━━━━━━━━━━━━━━\n\n"
                 f"🧾 Заказ: #{order_id}\n"
                 f"📅 Завершён: {_date_text()}\n\n"
                 "🎁 Подарок отправлен, заказ успешно выполнен!\n\n"
-                "📦 Перейдите в разде�� «Покупки» на FunPay, проверьте получение подарка и подтвердите выполнение заказа.\n\n"
+                "📦 Перейдите в раздел «Покупки» на FunPay, проверьте получение подарка и подтвердите выполнение заказа.\n\n"
                 "⭐ Если всё прошло хорошо, при желании оставьте отзыв — нам будет очень приятно.\n\n"
                 "Спасибо за покупку! 💙"
             )
