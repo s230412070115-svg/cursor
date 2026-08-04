@@ -452,7 +452,42 @@ def _first_real_option(select: Any) -> Any:
     return next((o for o in select.find_all("option") if (o.get("value") or "").strip()), None)
 
 
-def _select_form_values(soup: BeautifulSoup, region: str) -> dict[str, str]:
+def _normalize_title(text: str) -> str:
+    return re.sub(r"[^0-9a-zа-яё]+", " ", str(text).casefold()).strip()
+
+
+def _match_option_by_name(select: Any, names: tuple[str, ...]) -> Any | None:
+    """Ищет опцию списка (например, «Игра» или «Издание») по названию товара.
+
+    Важно для разделов FunPay, где один список содержит все игры серии:
+    без сопоставления плагин брал первую опцию и лот получал не ту версию игры.
+    """
+    normalized = [_normalize_title(n) for n in names if n and _normalize_title(n)]
+    if not normalized:
+        return None
+    best, best_score = None, 0
+    for option in select.find_all("option"):
+        if not (option.get("value") or "").strip():
+            continue
+        label = _normalize_title(option.get_text(" ", strip=True))
+        if not label:
+            continue
+        for name in normalized:
+            if label == name:
+                score = 1000 + len(label)
+            elif label in name or name in label:
+                score = 100 + min(len(label), len(name))
+            else:
+                continue
+            if score > best_score:
+                best, best_score = option, score
+    # Только точное совпадение или вхождение: угадывать наобум опаснее,
+    # чем оставить значение по умолчанию.
+    return best if best_score >= 100 else None
+
+
+def _select_form_values(soup: BeautifulSoup, region: str,
+                        product_names: tuple[str, ...] = ()) -> dict[str, str]:
     """Определяет значения выпадающих списков FunPay по их видимым подписям."""
     result: dict[str, str] = {}
     wanted = {
@@ -472,6 +507,11 @@ def _select_form_values(soup: BeautifulSoup, region: str) -> dict[str, str]:
         elif any(x in context for x in ("способ получ", "method", "delivery")): kind = "method"
         elif any(x in context for x in ("регион", "region")): kind = "region"
         if not kind:
+            # Неизвестный список (например «Игра» или «Издание» в разделах
+            # на всю серию игр) — подбираем опцию по названию товара.
+            option = _match_option_by_name(select, product_names)
+            if option is not None:
+                result[name] = option.get("value", "")
             continue
         for option in select.find_all("option"):
             label = option.get_text(" ", strip=True).casefold()
@@ -536,7 +576,7 @@ def _create_funpay_lot(node_id: int, product: dict[str, Any], region: str, purch
     fields.active = True
     if hasattr(fields, "amount"):
         fields.amount = 999
-    select_values = _select_form_values(form_soup, region)
+    select_values = _select_form_values(form_soup, region, (texts["name_en"], texts["name_ru"]))
     fields.edit_fields(select_values)
     try:
         CARDINAL.account.save_lot(fields)
@@ -874,6 +914,7 @@ def _catalog_create_worker(tg_chat_id: int, node_id: int, product: dict[str, Any
             f"⏱ Создание заняло: <b>{result.get('elapsed', 0):.0f} сек.</b>")
     if result.get("activation_warning"):
         text += "\n\n" + result["activation_warning"]
+    text += "\n\n🔎 Откройте лот на FunPay и проверьте параметры (игра, издание, регион) перед продажей."
     bot.send_message(tg_chat_id, text, reply_markup=_back_button())
 
 def _clean_instruction(text: str) -> str:
