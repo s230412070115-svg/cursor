@@ -903,8 +903,9 @@ def _catalog_create_worker(tg_chat_id: int, node_id: int, product: dict[str, Any
         done.set()
     pricing = result["pricing"]
     lot_id = result["lot_id"]
+    lot_url = f"https://funpay.com/lots/offer?id={lot_id}"
     text = ("✅ <b>ЛОТ СОЗДАН</b>\n\n"
-            f"🆔 FunPay: <code>{lot_id}</code>\n"
+            f"🆔 FunPay: <a href=\"{lot_url}\">{lot_id}</a>\n"
             f"🌍 Регион: <b>{region}</b>\n"
             f"💳 Закупка: <b>{pricing['purchase']:.2f} ₽</b>\n"
             f"🎁 Начисление: <b>{pricing['reward']:g}%</b>\n"
@@ -915,7 +916,10 @@ def _catalog_create_worker(tg_chat_id: int, node_id: int, product: dict[str, Any
     if result.get("activation_warning"):
         text += "\n\n" + result["activation_warning"]
     text += "\n\n🔎 Откройте лот на FunPay и проверьте параметры (игра, издание, регион) перед продажей."
-    bot.send_message(tg_chat_id, text, reply_markup=_back_button())
+    try:
+        bot.send_message(tg_chat_id, text, reply_markup=_back_button(), disable_web_page_preview=True)
+    except TypeError:
+        bot.send_message(tg_chat_id, text, reply_markup=_back_button())
 
 def _clean_instruction(text: str) -> str:
     """Убирает повторный заголовок, если он уже добавлен через меню."""
