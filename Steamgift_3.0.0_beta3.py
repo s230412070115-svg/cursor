@@ -556,6 +556,27 @@ def _create_funpay_lot(node_id: int, product: dict[str, Any], region: str, purch
         created = next((x for x in lots if prefix in str(x.description or "").casefold()), None)
     if created is None:
         raise RuntimeError("Лот сохранён, но его новый ID не удалось определить")
+
+    # FunPay иногда сохраняет новый лот выключенным, игнорируя active=on.
+    # Проверяем фактическое состояние и при необходимости включаем повторно.
+    activation_warning = ""
+    try:
+        saved = CARDINAL.account.get_lot_fields(int(created.id))
+        if not getattr(saved, "active", True):
+            saved.active = True
+            CARDINAL.account.save_lot(saved)
+            saved = CARDINAL.account.get_lot_fields(int(created.id))
+        if not getattr(saved, "active", True):
+            activation_warning = (
+                "⚠️ FunPay сохранил лот выключенным, и включить его автоматически не удалось.\n"
+                "Откройте лот на FunPay и поставьте галочку «Активное» вручную.\n"
+                "Если галочка не сохраняется — FunPay ограничивает активацию "
+                "(чаще всего: низкий баланс, мало отзывов или лимит на сумму активных предложений)."
+            )
+            LOGGER.warning("Лот %s создан, но FunPay не позволяет его активировать", created.id)
+    except Exception:
+        LOGGER.warning("Не удалось проверить активность лота %s", created.id, exc_info=True)
+
     mapping = {
         "name": texts["name_ru"], "name_en": texts["name_en"], "enabled": True,
         "node_id": node_id, "region": region,
@@ -571,7 +592,7 @@ def _create_funpay_lot(node_id: int, product: dict[str, Any], region: str, purch
     _save_config()
     LOGGER.info("Лот %s создан за %.1f сек.", created.id, time.monotonic() - started)
     return {"lot_id": str(created.id), "mapping": mapping, "pricing": pricing, "texts": texts,
-            "elapsed": time.monotonic() - started}
+            "elapsed": time.monotonic() - started, "activation_warning": activation_warning}
 
 
 def _start_api_order(order: dict[str, Any]) -> tuple[bool, str]:
@@ -851,6 +872,8 @@ def _catalog_create_worker(tg_chat_id: int, node_id: int, product: dict[str, Any
             f"👤 Покупатель увидит: <b>≈{pricing['buyer']:.0f} ₽</b>\n"
             f"💰 Прибыль: <b>{pricing['profit']:.2f} ₽</b>\n"
             f"⏱ Создание заняло: <b>{result.get('elapsed', 0):.0f} сек.</b>")
+    if result.get("activation_warning"):
+        text += "\n\n" + result["activation_warning"]
     bot.send_message(tg_chat_id, text, reply_markup=_back_button())
 
 def _clean_instruction(text: str) -> str:
