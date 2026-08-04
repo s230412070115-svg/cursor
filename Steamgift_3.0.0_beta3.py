@@ -447,11 +447,18 @@ def _get_new_lot_fields(node_id: int, soup: BeautifulSoup) -> Any:
     return fp_types.LotFields(0, fields)
 
 
+def _first_real_option(select: Any) -> Any:
+    """Первая опция выпадающего списка с непустым значением (пропуская плейсхолдер)."""
+    return next((o for o in select.find_all("option") if (o.get("value") or "").strip()), None)
+
+
 def _select_form_values(soup: BeautifulSoup, region: str) -> dict[str, str]:
     """Определяет значения выпадающих списков FunPay по их видимым подписям."""
     result: dict[str, str] = {}
     wanted = {
-        "platform": ("pc",), "method": ("подар", "gift"),
+        # На FunPay платформа часто подписана кириллицей («ПК»), а не «PC».
+        "platform": ("pc", "пк", "steam", "компьютер"),
+        "method": ("подар", "gift"),
         "region": tuple(x.casefold() for x in REGION_LABELS.get(region, (region, region))) + (region.casefold(),),
     }
     for select in soup.find_all("select"):
@@ -471,7 +478,41 @@ def _select_form_values(soup: BeautifulSoup, region: str) -> dict[str, str]:
             if any(token and token in label for token in wanted[kind]):
                 result[name] = option.get("value", "")
                 break
+        else:
+            # Ни одна опция не подошла по подписи — берём первую реальную,
+            # иначе FunPay вернёт «Заполните все поля».
+            fallback = _first_real_option(select)
+            if fallback is not None:
+                result[name] = fallback.get("value", "")
     return result
+
+
+def _fixes_from_save_error(exc: Exception, form_soup: BeautifulSoup) -> dict[str, str]:
+    """Подбирает значения для полей, которые FunPay пометил как незаполненные."""
+    errors = getattr(exc, "errors", None)
+    if not isinstance(errors, dict):
+        return {}
+    fixes: dict[str, str] = {}
+    for field_name in errors:
+        select = form_soup.find("select", attrs={"name": field_name})
+        if select is None:
+            continue
+        option = _first_real_option(select)
+        if option is not None:
+            fixes[str(field_name)] = option.get("value", "")
+    return fixes
+
+
+def _short_error_text(exc: Exception) -> str:
+    """Короткий текст ошибки: полный LotSavingError не влезает в сообщение Telegram."""
+    parts = []
+    message = getattr(exc, "error_message", None)
+    if message:
+        parts.append(str(message))
+    errors = getattr(exc, "errors", None)
+    if isinstance(errors, dict):
+        parts.extend(f"{key}: {value}" for key, value in errors.items())
+    return ("; ".join(parts) or str(exc))[:700]
 
 
 def _create_funpay_lot(node_id: int, product: dict[str, Any], region: str, purchase_price: float) -> dict[str, Any]:
@@ -497,7 +538,16 @@ def _create_funpay_lot(node_id: int, product: dict[str, Any], region: str, purch
         fields.amount = 999
     select_values = _select_form_values(form_soup, region)
     fields.edit_fields(select_values)
-    CARDINAL.account.save_lot(fields)
+    try:
+        CARDINAL.account.save_lot(fields)
+    except Exception as exc:
+        fixes = _fixes_from_save_error(exc, form_soup)
+        if not fixes:
+            raise
+        LOGGER.warning("FunPay отклонил лот (%s). Заполняю поля %s и пробую ещё раз.",
+                       getattr(exc, "error_message", exc), ", ".join(fixes))
+        fields.edit_fields(fixes)
+        CARDINAL.account.save_lot(fields)
     time.sleep(1)
     lots = CARDINAL.account.get_my_subcategory_lots(node_id)
     created = next((x for x in lots if str(x.id) not in before), None)
@@ -551,7 +601,7 @@ def _start_api_order(order: dict[str, Any]) -> tuple[bool, str]:
         )
     except Exception as exc:
         LOGGER.exception("Ошибка создания заказа STEAMGIFTS")
-        return False, str(exc)
+        return False, _short_error_text(exc)
 
 
 def _completion_message(order_id: str) -> str:
@@ -689,7 +739,7 @@ def _receive_section(message: Any) -> None:
             raise RuntimeError("Не удалось определить название раздела FunPay")
         products = _api_products(query, 20)
     except Exception as exc:
-        CARDINAL.telegram.bot.send_message(message.chat.id, "❌ " + html.escape(str(exc)), reply_markup=_back_button()); return
+        CARDINAL.telegram.bot.send_message(message.chat.id, "❌ " + html.escape(_short_error_text(exc)), reply_markup=_back_button()); return
     if not products:
         CARDINAL.telegram.bot.send_message(message.chat.id, "Ничего не найдено.", reply_markup=_back_button()); return
     TEMP_CATALOG[message.from_user.id] = {"node_id": node_id, "query": query, "products": products}
@@ -782,8 +832,11 @@ def _catalog_create_worker(tg_chat_id: int, node_id: int, product: dict[str, Any
         result = _create_funpay_lot(node_id, product, region, purchase_price)
     except Exception as exc:
         LOGGER.exception("Не удалось создать автолот")
-        bot.send_message(tg_chat_id, "❌ Не удалось создать лот: " + html.escape(str(exc)),
-                         reply_markup=_back_button())
+        try:
+            bot.send_message(tg_chat_id, "❌ Не удалось создать лот: " + html.escape(_short_error_text(exc)),
+                             reply_markup=_back_button())
+        except Exception:
+            LOGGER.exception("Не удалось отправить сообщение об ошибке в Telegram")
         return
     finally:
         done.set()
@@ -1306,7 +1359,7 @@ def on_telegram_callback(call: Any) -> None:
             bot.send_message(call.message.chat.id, f"✅ API подключён. Баланс: <b>{amount} ₽</b>", reply_markup=_back_button())
         except Exception as exc:
             bot.answer_callback_query(call.id, "Ошибка API", show_alert=True)
-            bot.send_message(call.message.chat.id, "❌ " + html.escape(str(exc)), reply_markup=_back_button())
+            bot.send_message(call.message.chat.id, "❌ " + html.escape(_short_error_text(exc)), reply_markup=_back_button())
         return
     if data == "steamgift:api_test_toggle":
         _api_cfg()["test_mode"] = not _api_cfg().get("test_mode", True); _save_config()
@@ -1323,7 +1376,7 @@ def on_telegram_callback(call: Any) -> None:
         try: _catalog_create(call, data.rsplit(":", 1)[1])
         except Exception as exc:
             LOGGER.exception("Не удалось создать автолот")
-            bot.send_message(call.message.chat.id, "❌ Не удалось создать лот: " + html.escape(str(exc)), reply_markup=_back_button())
+            bot.send_message(call.message.chat.id, "❌ Не удалось создать лот: " + html.escape(_short_error_text(exc)), reply_markup=_back_button())
         return
 
     if data == "steamgift:noop":
