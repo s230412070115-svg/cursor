@@ -23,7 +23,7 @@ from FunPayAPI.updater.events import NewMessageEvent, NewOrderEvent
 from telebot.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 NAME = "Steamgift"
-VERSION = "3.0.0-beta3"
+VERSION = "3.0.1"
 DESCRIPTION = "Steam Gift заказы: проверка профиля, статусы и удобное меню Telegram."
 CREDITS = "margaret_davis13"
 UUID = "b57a9db8-6ee4-4aaa-bd71-c62557ff9aa1"
@@ -142,8 +142,8 @@ def _date_text(value: Any = None) -> str:
     return datetime.now().strftime("%d.%m.%Y в %H:%M")
 
 
-def _send_funpay(chat_id: int | str, text: str, chat_name: str | None = None) -> None:
-    if CARDINAL is None:
+def _send_funpay(chat_id: int | str | None, text: str, chat_name: str | None = None) -> None:
+    if CARDINAL is None or chat_id is None:
         return
     try:
         CARDINAL.send_message(chat_id, text, chat_name)
@@ -168,6 +168,43 @@ def _get_lot_id(event: NewOrderEvent) -> int | None:
         if match:
             return int(match.group(1))
     return None
+
+
+def _lot_id_from_full_order(order_id: str) -> int | None:
+    """Фолбэк: запрашивает страницу заказа, где всегда есть ссылка на лот."""
+    if CARDINAL is None:
+        return None
+    try:
+        order = CARDINAL.account.get_order(order_id)
+    except Exception:
+        LOGGER.debug("Не удалось загрузить полный заказ %s", order_id, exc_info=True)
+        return None
+    for attr in ("lot_id", "offer_id"):
+        value = getattr(order, attr, None)
+        if value:
+            try:
+                return int(value)
+            except (TypeError, ValueError):
+                pass
+    source = str(getattr(order, "html", "") or "")
+    for pattern in OFFER_ID_PATTERNS:
+        match = pattern.search(source)
+        if match:
+            return int(match.group(1))
+    return None
+
+
+def _find_lot_by_name(description: str) -> tuple[str | None, dict[str, Any] | None]:
+    """Фолбэк: ищет настроенный лот по совпадению названия с описанием заказа."""
+    text = (description or "").casefold()
+    if not text:
+        return None, None
+    best_id, best_lot, best_len = None, None, 0
+    for lot_id, lot in CONFIG.get("lots", {}).items():
+        name = str(lot.get("name", "")).casefold().strip()
+        if len(name) >= 4 and name in text and len(name) > best_len:
+            best_id, best_lot, best_len = lot_id, lot, len(name)
+    return best_id, best_lot
 
 
 def _normalize_steam_url(text: str) -> str | None:
@@ -372,19 +409,20 @@ def _new_lot_form_soup(node_id: int) -> BeautifulSoup:
             raw = payload["html"]
     except Exception:
         pass
-    return BeautifulSoup(raw, "lxml")
-
-
-def _get_new_lot_fields(node_id: int) -> Any:
-    """Получает поля нового лота с совместимостью со старым Cardinal."""
     try:
-        return CARDINAL.account.get_lot_fields(0, node_id=node_id)
-    except TypeError as exc:
-        # В старом FunPayAPI метод принимает только lot_id и не умеет node_id.
-        if "node_id" not in str(exc) and "positional" not in str(exc):
-            raise
+        return BeautifulSoup(raw, "lxml")
+    except Exception:
+        # lxml может отсутствовать в окружении — используем встроенный парсер.
+        return BeautifulSoup(raw, "html.parser")
 
-    soup = _new_lot_form_soup(node_id)
+
+def _get_new_lot_fields(node_id: int, soup: BeautifulSoup) -> Any:
+    """Собирает поля нового лота из уже загруженной формы offerEdit.
+
+    Форма скачивается один раз в _create_funpay_lot и переиспользуется здесь и
+    в _select_form_values: каждый лишний запрос повышает шанс получить 429 от
+    FunPay, из-за чего FunPayAPI засыпает до 30 секунд на попытку.
+    """
     form = soup.find("form", class_="form-offer-editor") or soup
     fields: dict[str, Any] = {"active": "", "deactivate_after_sale": ""}
     for element in form.find_all("input"):
@@ -409,12 +447,53 @@ def _get_new_lot_fields(node_id: int) -> Any:
     return fp_types.LotFields(0, fields)
 
 
-def _select_form_values(node_id: int, region: str) -> dict[str, str]:
+def _first_real_option(select: Any) -> Any:
+    """Первая опция выпадающего списка с непустым значением (пропуская плейсхолдер)."""
+    return next((o for o in select.find_all("option") if (o.get("value") or "").strip()), None)
+
+
+def _normalize_title(text: str) -> str:
+    return re.sub(r"[^0-9a-zа-яё]+", " ", str(text).casefold()).strip()
+
+
+def _match_option_by_name(select: Any, names: tuple[str, ...]) -> Any | None:
+    """Ищет опцию списка (например, «Игра» или «Издание») по названию товара.
+
+    Важно для разделов FunPay, где один список содержит все игры серии:
+    без сопоставления плагин брал первую опцию и лот получал не ту версию игры.
+    """
+    normalized = [_normalize_title(n) for n in names if n and _normalize_title(n)]
+    if not normalized:
+        return None
+    best, best_score = None, 0
+    for option in select.find_all("option"):
+        if not (option.get("value") or "").strip():
+            continue
+        label = _normalize_title(option.get_text(" ", strip=True))
+        if not label:
+            continue
+        for name in normalized:
+            if label == name:
+                score = 1000 + len(label)
+            elif label in name or name in label:
+                score = 100 + min(len(label), len(name))
+            else:
+                continue
+            if score > best_score:
+                best, best_score = option, score
+    # Только точное совпадение или вхождение: угадывать наобум опаснее,
+    # чем оставить значение по умолчанию.
+    return best if best_score >= 100 else None
+
+
+def _select_form_values(soup: BeautifulSoup, region: str,
+                        product_names: tuple[str, ...] = ()) -> dict[str, str]:
     """Определяет значения выпадающих списков FunPay по их видимым подписям."""
-    soup = _new_lot_form_soup(node_id)
     result: dict[str, str] = {}
     wanted = {
-        "platform": ("pc",), "method": ("подар", "gift"),
+        # На FunPay платформа часто подписана кириллицей («ПК»), а не «PC».
+        "platform": ("pc", "пк", "steam", "компьютер"),
+        "method": ("подар", "gift"),
         "region": tuple(x.casefold() for x in REGION_LABELS.get(region, (region, region))) + (region.casefold(),),
     }
     for select in soup.find_all("select"):
@@ -428,22 +507,63 @@ def _select_form_values(node_id: int, region: str) -> dict[str, str]:
         elif any(x in context for x in ("способ получ", "method", "delivery")): kind = "method"
         elif any(x in context for x in ("регион", "region")): kind = "region"
         if not kind:
+            # Неизвестный список (например «Игра» или «Издание» в разделах
+            # на всю серию игр) — подбираем опцию по названию товара.
+            option = _match_option_by_name(select, product_names)
+            if option is not None:
+                result[name] = option.get("value", "")
             continue
         for option in select.find_all("option"):
             label = option.get_text(" ", strip=True).casefold()
             if any(token and token in label for token in wanted[kind]):
                 result[name] = option.get("value", "")
                 break
+        else:
+            # Ни одна опция не подошла по подписи — берём первую реальную,
+            # иначе FunPay вернёт «Заполните все поля».
+            fallback = _first_real_option(select)
+            if fallback is not None:
+                result[name] = fallback.get("value", "")
     return result
+
+
+def _fixes_from_save_error(exc: Exception, form_soup: BeautifulSoup) -> dict[str, str]:
+    """Подбирает значения для полей, которые FunPay пометил как незаполненные."""
+    errors = getattr(exc, "errors", None)
+    if not isinstance(errors, dict):
+        return {}
+    fixes: dict[str, str] = {}
+    for field_name in errors:
+        select = form_soup.find("select", attrs={"name": field_name})
+        if select is None:
+            continue
+        option = _first_real_option(select)
+        if option is not None:
+            fixes[str(field_name)] = option.get("value", "")
+    return fixes
+
+
+def _short_error_text(exc: Exception) -> str:
+    """Короткий текст ошибки: полный LotSavingError не влезает в сообщение Telegram."""
+    parts = []
+    message = getattr(exc, "error_message", None)
+    if message:
+        parts.append(str(message))
+    errors = getattr(exc, "errors", None)
+    if isinstance(errors, dict):
+        parts.extend(f"{key}: {value}" for key, value in errors.items())
+    return ("; ".join(parts) or str(exc))[:700]
 
 
 def _create_funpay_lot(node_id: int, product: dict[str, Any], region: str, purchase_price: float) -> dict[str, Any]:
     if CARDINAL is None:
         raise RuntimeError("Cardinal не инициализирован")
+    started = time.monotonic()
     texts = _lot_texts(product, region)
     pricing = _calculate_price(purchase_price, product)
     before = {str(x.id) for x in CARDINAL.account.get_my_subcategory_lots(node_id)}
-    fields = _get_new_lot_fields(node_id)
+    form_soup = _new_lot_form_soup(node_id)
+    fields = _get_new_lot_fields(node_id, form_soup)
     fields.title_ru = texts["title_ru"]
     fields.title_en = texts["title_en"]
     fields.description_ru = texts["desc_ru"]
@@ -456,9 +576,18 @@ def _create_funpay_lot(node_id: int, product: dict[str, Any], region: str, purch
     fields.active = True
     if hasattr(fields, "amount"):
         fields.amount = 999
-    select_values = _select_form_values(node_id, region)
+    select_values = _select_form_values(form_soup, region, (texts["name_en"], texts["name_ru"]))
     fields.edit_fields(select_values)
-    CARDINAL.account.save_lot(fields)
+    try:
+        CARDINAL.account.save_lot(fields)
+    except Exception as exc:
+        fixes = _fixes_from_save_error(exc, form_soup)
+        if not fixes:
+            raise
+        LOGGER.warning("FunPay отклонил лот (%s). Заполняю поля %s и пробую ещё раз.",
+                       getattr(exc, "error_message", exc), ", ".join(fixes))
+        fields.edit_fields(fixes)
+        CARDINAL.account.save_lot(fields)
     time.sleep(1)
     lots = CARDINAL.account.get_my_subcategory_lots(node_id)
     created = next((x for x in lots if str(x.id) not in before), None)
@@ -467,6 +596,27 @@ def _create_funpay_lot(node_id: int, product: dict[str, Any], region: str, purch
         created = next((x for x in lots if prefix in str(x.description or "").casefold()), None)
     if created is None:
         raise RuntimeError("Лот сохранён, но его новый ID не удалось определить")
+
+    # FunPay иногда сохраняет новый лот выключенным, игнорируя active=on.
+    # Проверяем фактическое состояние и при необходимости включаем повторно.
+    activation_warning = ""
+    try:
+        saved = CARDINAL.account.get_lot_fields(int(created.id))
+        if not getattr(saved, "active", True):
+            saved.active = True
+            CARDINAL.account.save_lot(saved)
+            saved = CARDINAL.account.get_lot_fields(int(created.id))
+        if not getattr(saved, "active", True):
+            activation_warning = (
+                "⚠️ FunPay сохранил лот выключенным, и включить его автоматически не удалось.\n"
+                "Откройте лот на FunPay и поставьте галочку «Активное» вручную.\n"
+                "Если галочка не сохраняется — FunPay ограничивает активацию "
+                "(чаще всего: низкий баланс, мало отзывов или лимит на сумму активных предложений)."
+            )
+            LOGGER.warning("Лот %s создан, но FunPay не позволяет его активировать", created.id)
+    except Exception:
+        LOGGER.warning("Не удалось проверить активность лота %s", created.id, exc_info=True)
+
     mapping = {
         "name": texts["name_ru"], "name_en": texts["name_en"], "enabled": True,
         "node_id": node_id, "region": region,
@@ -480,7 +630,9 @@ def _create_funpay_lot(node_id: int, product: dict[str, Any], region: str, purch
     CONFIG.setdefault("lots", {})[str(created.id)] = mapping
     CONFIG.setdefault("sections", {}).setdefault(str(node_id), {"query": texts["name_en"]})
     _save_config()
-    return {"lot_id": str(created.id), "mapping": mapping, "pricing": pricing, "texts": texts}
+    LOGGER.info("Лот %s создан за %.1f сек.", created.id, time.monotonic() - started)
+    return {"lot_id": str(created.id), "mapping": mapping, "pricing": pricing, "texts": texts,
+            "elapsed": time.monotonic() - started, "activation_warning": activation_warning}
 
 
 def _start_api_order(order: dict[str, Any]) -> tuple[bool, str]:
@@ -510,7 +662,7 @@ def _start_api_order(order: dict[str, Any]) -> tuple[bool, str]:
         )
     except Exception as exc:
         LOGGER.exception("Ошибка создания заказа STEAMGIFTS")
-        return False, str(exc)
+        return False, _short_error_text(exc)
 
 
 def _completion_message(order_id: str) -> str:
@@ -648,7 +800,7 @@ def _receive_section(message: Any) -> None:
             raise RuntimeError("Не удалось определить название раздела FunPay")
         products = _api_products(query, 20)
     except Exception as exc:
-        CARDINAL.telegram.bot.send_message(message.chat.id, "❌ " + html.escape(str(exc)), reply_markup=_back_button()); return
+        CARDINAL.telegram.bot.send_message(message.chat.id, "❌ " + html.escape(_short_error_text(exc)), reply_markup=_back_button()); return
     if not products:
         CARDINAL.telegram.bot.send_message(message.chat.id, "Ничего не найдено.", reply_markup=_back_button()); return
     TEMP_CATALOG[message.from_user.id] = {"node_id": node_id, "query": query, "products": products}
@@ -667,6 +819,8 @@ def _catalog_choose_product(call: Any, index: int) -> None:
     product = temp["products"][index]
     temp["product_index"] = index
     regions = _available_regions(product)
+    if not regions:
+        raise RuntimeError("У товара нет регионов с доступной ценой")
     kb = InlineKeyboardMarkup(row_width=3)
     for region, price in regions:
         kb.add(InlineKeyboardButton(f"{region} — {price:g} ₽", callback_data=f"steamgift:cat_region:{region}"))
@@ -685,23 +839,90 @@ def _catalog_create(call: Any, region: str) -> None:
         raise RuntimeError("Товар недоступен в выбранном регионе")
     bot = CARDINAL.telegram.bot
     bot.answer_callback_query(call.id, "Создаю лот…")
-    bot.send_message(call.message.chat.id, "⏳ Создаю и настраиваю лот FunPay…")
-    result = _create_funpay_lot(temp["node_id"], product, region, prices[region])
+    bot.send_message(
+        call.message.chat.id,
+        f"⏳ Создаю и настраиваю лот FunPay… (плагин v{VERSION})\n\n"
+        "Обычно это занимает несколько секунд. Если FunPay ограничивает частоту "
+        "запросов (ошибка 429), ожидание может вырасти до минуты — я напишу, когда закончу.",
+    )
+    # Убираем выбор сразу: повторное нажатие кнопки не создаст второй такой же лот.
+    TEMP_CATALOG.pop(call.from_user.id, None)
+    threading.Thread(
+        target=_catalog_create_worker,
+        args=(call.message.chat.id, int(temp["node_id"]), product, region, prices[region]),
+        name="SteamgiftLotCreate",
+        daemon=True,
+    ).start()
+
+
+def _catalog_create_worker(tg_chat_id: int, node_id: int, product: dict[str, Any],
+                           region: str, purchase_price: float) -> None:
+    """Создаёт лот в фоне, чтобы не блокировать Telegram-бота на время запросов к FunPay."""
+    bot = CARDINAL.telegram.bot
+    done = threading.Event()
+
+    def _watchdog() -> None:
+        minutes = 0
+        while not done.wait(60):
+            minutes += 1
+            try:
+                bot.send_message(
+                    tg_chat_id,
+                    f"⏳ Всё ещё создаю лот — прошло {minutes} мин.\n\n"
+                    "FunPay отвечает очень медленно: почти наверняка он ограничивает частоту "
+                    "запросов (ошибка 429). Проверьте логи Cardinal — там должны быть жёлтые "
+                    "предупреждения «429 (Too Many Requests)». Продолжаю ждать…",
+                )
+            except Exception:
+                pass
+            if minutes >= 5:
+                try:
+                    bot.send_message(
+                        tg_chat_id,
+                        "⚠️ Прошло больше 5 минут — FunPay жёстко лимитирует аккаунт.\n\n"
+                        "Рекомендую перезапустить Cardinal и попробовать позже. Перед повторной "
+                        "попыткой проверьте свои лоты на FunPay: лот мог уже создаться.",
+                        reply_markup=_back_button(),
+                    )
+                except Exception:
+                    pass
+                return
+
+    threading.Thread(target=_watchdog, name="SteamgiftLotCreateWatchdog", daemon=True).start()
+    try:
+        result = _create_funpay_lot(node_id, product, region, purchase_price)
+    except Exception as exc:
+        LOGGER.exception("Не удалось создать автолот")
+        try:
+            bot.send_message(tg_chat_id, "❌ Не удалось создать лот: " + html.escape(_short_error_text(exc)),
+                             reply_markup=_back_button())
+        except Exception:
+            LOGGER.exception("Не удалось отправить сообщение об ошибке в Telegram")
+        return
+    finally:
+        done.set()
     pricing = result["pricing"]
     lot_id = result["lot_id"]
+    lot_url = f"https://funpay.com/lots/offer?id={lot_id}"
     text = ("✅ <b>ЛОТ СОЗДАН</b>\n\n"
-            f"🆔 FunPay: <code>{lot_id}</code>\n"
+            f"🆔 FunPay: <a href=\"{lot_url}\">{lot_id}</a>\n"
             f"🌍 Регион: <b>{region}</b>\n"
             f"💳 Закупка: <b>{pricing['purchase']:.2f} ₽</b>\n"
             f"🎁 Начисление: <b>{pricing['reward']:g}%</b>\n"
             f"📦 Цена лота: <b>{pricing['lot']:.0f} ₽</b>\n"
             f"👤 Покупатель увидит: <b>≈{pricing['buyer']:.0f} ₽</b>\n"
-            f"💰 Прибыль: <b>{pricing['profit']:.2f} ₽</b>")
-    bot.send_message(call.message.chat.id, text, reply_markup=_back_button())
-    TEMP_CATALOG.pop(call.from_user.id, None)
+            f"💰 Прибыль: <b>{pricing['profit']:.2f} ₽</b>\n"
+            f"⏱ Создание заняло: <b>{result.get('elapsed', 0):.0f} сек.</b>")
+    if result.get("activation_warning"):
+        text += "\n\n" + result["activation_warning"]
+    text += "\n\n🔎 Откройте лот на FunPay и проверьте параметры (игра, издание, регион) перед продажей."
+    try:
+        bot.send_message(tg_chat_id, text, reply_markup=_back_button(), disable_web_page_preview=True)
+    except TypeError:
+        bot.send_message(tg_chat_id, text, reply_markup=_back_button())
 
 def _clean_instruction(text: str) -> str:
-    """Убирает повторный заголовок, если он уже добав��ен через меню."""
+    """Убирает повторный заголовок, если он уже добавлен через меню."""
     lines = text.strip().splitlines()
     while lines and not lines[0].strip():
         lines.pop(0)
@@ -793,7 +1014,7 @@ def _telegram_order_text(order: dict[str, Any]) -> str:
         f"👤 <b>Покупатель:</b> {html.escape(str(order.get('buyer_username', 'Неизвестно')))}\n"
         f"📅 <b>Дата:</b> {html.escape(str(order.get('date_text', '—')))}\n"
         f"🔗 <b>Лот:</b> {lot_url}\n"
-        f"🎮 <b>��рофиль:</b> {html.escape(str(order.get('steam_url', '—')))}\n\n"
+        f"🎮 <b>Профиль:</b> {html.escape(str(order.get('steam_url', '—')))}\n\n"
         "Выберите действие:"
     )
 
@@ -804,21 +1025,35 @@ def _notify_telegram(order: dict[str, Any]) -> None:
         return
     CARDINAL.telegram.send_notification(
         _telegram_order_text(order),
-        _order_keyboard(str(order["order_id"]), "confirmed"),
+        _order_keyboard(str(order["order_id"]), str(order.get("status", "confirmed"))),
     )
 
 
 def on_new_order(cardinal: Cardinal, event: NewOrderEvent, *args: Any) -> None:
     if not CONFIG.get("enabled", True):
         return
+    source = event.order
+    order_id = str(source.id)
+
     lot_id = _get_lot_id(event)
     lot = CONFIG.get("lots", {}).get(str(lot_id)) if lot_id else None
+    if lot is None:
+        lot_id = _lot_id_from_full_order(order_id)
+        lot = CONFIG.get("lots", {}).get(str(lot_id)) if lot_id else None
+    if lot is None:
+        lot_id, lot = _find_lot_by_name(str(getattr(source, "description", "") or ""))
     if not lot or not lot.get("enabled", True):
         return
 
-    source = event.order
-    order_id = str(source.id)
-    chat_key = str(source.chat_id)
+    chat_id = getattr(source, "chat_id", None)
+    if not chat_id and cardinal is not None:
+        # В старых версиях FunPayAPI у заказа нет chat_id — ищем чат по имени покупателя.
+        try:
+            chat = cardinal.account.get_chat_by_name(str(source.buyer_username), True)
+            chat_id = getattr(chat, "id", None)
+        except Exception:
+            LOGGER.debug("Не удалось найти чат покупателя %s", source.buyer_username, exc_info=True)
+
     with LOCK:
         if order_id in STATE.setdefault("orders", {}):
             return
@@ -827,7 +1062,7 @@ def on_new_order(cardinal: Cardinal, event: NewOrderEvent, *args: Any) -> None:
             "lot_id": lot_id,
             "lot_name": str(lot.get("name") or source.description or "Steam Gift"),
             "buyer_username": str(source.buyer_username),
-            "chat_id": source.chat_id,
+            "chat_id": chat_id,
             "chat_name": str(source.buyer_username),
             "steam_url": None,
             "status": "awaiting_link",
@@ -835,11 +1070,17 @@ def on_new_order(cardinal: Cardinal, event: NewOrderEvent, *args: Any) -> None:
             "created_at": int(time.time()),
         }
         STATE["orders"][order_id] = record
-        STATE.setdefault("chats", {})[chat_key] = order_id
+        if chat_id is not None:
+            STATE.setdefault("chats", {})[str(chat_id)] = order_id
         _save_state()
 
+    if chat_id is None:
+        # Чат привяжется автоматически, когда покупатель напишет первое сообщение.
+        LOGGER.warning("Заказ #%s сохранён, но чат покупателя пока не найден", order_id)
+        return
+
     _send_funpay(
-        source.chat_id,
+        chat_id,
         _new_order_message(order_id, record["lot_name"], record["date_text"]),
         str(source.buyer_username),
     )
@@ -894,7 +1135,7 @@ def on_new_message(cardinal: Cardinal, event: Any) -> None:
         order_id = STATE.get("chats", {}).get(str(chat_id))
         order = STATE.get("orders", {}).get(str(order_id)) if order_id else None
 
-        # В заказе FunPay chat_id иногда выглядит ка�� users-12345, а во входящем
+        # В заказе FunPay chat_id иногда выглядит как users-12345, а во входящем
         # сообщении приходит уже числовой ID чата. В таком случае находим заказ
         # по имени покупателя и запоминаем настоящий ID чата.
         if not order and chat_name:
@@ -992,7 +1233,7 @@ def _main_menu_text() -> str:
     lots_count = len(CONFIG.get("lots", {}))
     active = sum(1 for value in STATE.get("orders", {}).values() if value.get("status") != "completed")
     return (
-        "🎁 <b>STEAMGIFT — ПАНЕЛЬ УПРАВЛЕНИЯ</b>\n\n"
+        f"🎁 <b>STEAMGIFT — ПАНЕЛЬ УПРАВЛЕНИЯ</b> (v{VERSION})\n\n"
         f"📦 Настроено лотов: <b>{lots_count}</b>\n"
         f"📋 Активных заказов: <b>{active}</b>\n"
         f"⚙️ Состояние: <b>{'включён' if CONFIG.get('enabled', True) else 'выключен'}</b>\n\n"
@@ -1004,7 +1245,10 @@ def _edit_or_send(call: Any, text: str, keyboard: InlineKeyboardMarkup) -> None:
     bot = CARDINAL.telegram.bot
     try:
         bot.edit_message_text(text, call.message.chat.id, call.message.message_id, reply_markup=keyboard)
-    except Exception:
+    except Exception as exc:
+        # Повторное нажатие той же кнопки — не дублируем сообщение.
+        if "is not modified" in str(exc):
+            return
         bot.send_message(call.message.chat.id, text, reply_markup=keyboard)
 
 
@@ -1183,7 +1427,7 @@ def on_telegram_callback(call: Any) -> None:
             bot.send_message(call.message.chat.id, f"✅ API подключён. Баланс: <b>{amount} ₽</b>", reply_markup=_back_button())
         except Exception as exc:
             bot.answer_callback_query(call.id, "Ошибка API", show_alert=True)
-            bot.send_message(call.message.chat.id, "❌ " + html.escape(str(exc)), reply_markup=_back_button())
+            bot.send_message(call.message.chat.id, "❌ " + html.escape(_short_error_text(exc)), reply_markup=_back_button())
         return
     if data == "steamgift:api_test_toggle":
         _api_cfg()["test_mode"] = not _api_cfg().get("test_mode", True); _save_config()
@@ -1194,13 +1438,13 @@ def on_telegram_callback(call: Any) -> None:
         bot.answer_callback_query(call.id); _ask_section(call); return
     if data.startswith("steamgift:cat_product:"):
         try: _catalog_choose_product(call, int(data.rsplit(":", 1)[1])); bot.answer_callback_query(call.id)
-        except Exception as exc: bot.answer_callback_query(call.id, str(exc), show_alert=True)
+        except Exception as exc: bot.answer_callback_query(call.id, str(exc)[:190], show_alert=True)
         return
     if data.startswith("steamgift:cat_region:"):
         try: _catalog_create(call, data.rsplit(":", 1)[1])
         except Exception as exc:
             LOGGER.exception("Не удалось создать автолот")
-            bot.send_message(call.message.chat.id, "❌ Не удалось создать лот: " + html.escape(str(exc)), reply_markup=_back_button())
+            bot.send_message(call.message.chat.id, "❌ Не удалось создать лот: " + html.escape(_short_error_text(exc)), reply_markup=_back_button())
         return
 
     if data == "steamgift:noop":
@@ -1223,7 +1467,7 @@ def on_telegram_callback(call: Any) -> None:
             return
         keyboard = InlineKeyboardMarkup(row_width=2)
         keyboard.add(
-            InlineKeyboardButton("⛔ Выключить" if lot.get("enabled", True) else "✅ Вк��ючить", callback_data="steamgift:lot_toggle:" + lot_id),
+            InlineKeyboardButton("⛔ Выключить" if lot.get("enabled", True) else "✅ Включить", callback_data="steamgift:lot_toggle:" + lot_id),
             InlineKeyboardButton("🗑 Удалить", callback_data="steamgift:lot_delete:" + lot_id),
         )
         keyboard.add(InlineKeyboardButton("◀️ К списку", callback_data="steamgift:menu_lots"))
@@ -1316,13 +1560,13 @@ def _process_order_button(call: Any) -> None:
             )
         else:
             customer_text = (
-                "━━━━━━��━━━━━━━━━━━\n"
+                "━━━━━━━━━━━━━━━━━━\n"
                 "✅ ЗАКАЗ УСПЕШНО ВЫПОЛНЕН\n"
                 "━━━━━━━━━━━━━━━━━━\n\n"
                 f"🧾 Заказ: #{order_id}\n"
                 f"📅 Завершён: {_date_text()}\n\n"
                 "🎁 Подарок отправлен, заказ успешно выполнен!\n\n"
-                "📦 Перейдите в разде�� «Покупки» на FunPay, проверьте получение подарка и подтвердите выполнение заказа.\n\n"
+                "📦 Перейдите в раздел «Покупки» на FunPay, проверьте получение подарка и подтвердите выполнение заказа.\n\n"
                 "⭐ Если всё прошло хорошо, при желании оставьте отзыв — нам будет очень приятно.\n\n"
                 "Спасибо за покупку! 💙"
             )
