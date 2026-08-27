@@ -11,11 +11,10 @@
       --gold: #c9a45c;
       --gold-2: #e6d3a3;
       --fog: #eef3f8;
-      --paper: #fffcf7;
+      --paper: rgba(255, 252, 247, .9);
       --ink: #1a2330;
       --muted: #5a6574;
       --line: #d7e0ea;
-      --canal: #6e93b4;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
@@ -23,11 +22,150 @@
       margin: 0;
       color: var(--ink);
       font: 18px/1.7 "Palatino Linotype", Palatino, "Iowan Old Style", Georgia, "Times New Roman", serif;
-      background:
-        radial-gradient(ellipse at 8% -10%, #d9e7f6 0%, transparent 46%),
-        radial-gradient(ellipse at 100% 8%, #f3e6c8 0%, transparent 32%),
-        linear-gradient(180deg, #e8eef5 0%, #dce5ef 100%);
+      background: #071018;
     }
+
+    /* --- animated Petersburg --- */
+    .scene {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .sky {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 78% 18%, rgba(232,197,107,.28) 0%, transparent 28%),
+        radial-gradient(ellipse at 50% 100%, rgba(90,140,190,.35) 0%, transparent 42%),
+        linear-gradient(180deg, #071018 0%, #10243c 38%, #2a4d72 68%, #6b8eae 86%, #c9b07a 100%);
+      animation: skyShift 22s ease-in-out infinite alternate;
+    }
+    .aurora {
+      position: absolute;
+      left: -10%;
+      right: -10%;
+      top: 8%;
+      height: 42%;
+      background:
+        radial-gradient(ellipse at 30% 70%, rgba(120, 190, 255, .22), transparent 55%),
+        radial-gradient(ellipse at 70% 40%, rgba(201, 164, 92, .18), transparent 50%);
+      filter: blur(18px);
+      animation: aurora 16s ease-in-out infinite alternate;
+    }
+    .stars {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(1.5px 1.5px at 8% 12%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 18% 28%, #fff, transparent),
+        radial-gradient(2px 2px at 27% 9%, #fff, transparent),
+        radial-gradient(1px 1px at 41% 18%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 55% 7%, #fff, transparent),
+        radial-gradient(1px 1px at 68% 22%, #fff, transparent),
+        radial-gradient(2px 2px at 81% 11%, #fff, transparent),
+        radial-gradient(1px 1px at 91% 26%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 12% 40%, #fff, transparent),
+        radial-gradient(1px 1px at 73% 36%, #fff, transparent);
+      animation: twinkle 4.5s ease-in-out infinite;
+      opacity: .85;
+    }
+    .moon {
+      position: absolute;
+      top: 9%;
+      right: 14%;
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff7d6, #e8c56b 55%, #c9a45c);
+      box-shadow: 0 0 40px 12px rgba(232, 197, 107, .35);
+      animation: moonGlow 8s ease-in-out infinite;
+    }
+    .city-svg {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 88%;
+    }
+    .mist {
+      position: absolute;
+      left: -20%;
+      right: -20%;
+      bottom: 8%;
+      height: 28%;
+      background: linear-gradient(180deg, transparent, rgba(210, 226, 240, .22) 40%, rgba(180, 205, 225, .18));
+      filter: blur(16px);
+      animation: mist 18s ease-in-out infinite alternate;
+    }
+    .snow { position: absolute; inset: 0; }
+    .snow i {
+      position: absolute;
+      top: -12px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #fff;
+      animation: snow linear infinite;
+    }
+    .spire-glow { animation: gleam 5s ease-in-out infinite; }
+    .fire { animation: fire 1.2s ease-in-out infinite alternate; transform-origin: center bottom; }
+    .win { animation: windows 3.8s steps(2) infinite; }
+    .win2 { animation: windows 5.2s steps(3) infinite reverse; }
+    .boat { animation: sail 42s linear infinite; }
+    .wave1 { animation: wave 7s ease-in-out infinite; }
+    .wave2 { animation: wave 9s ease-in-out infinite reverse; }
+    .lamp-glow { animation: lamp 2.6s ease-in-out infinite; }
+
+    @keyframes skyShift {
+      from { filter: saturate(1); }
+      to { filter: saturate(1.15) brightness(1.06); }
+    }
+    @keyframes aurora {
+      from { transform: translateX(-4%) scale(1); opacity: .7; }
+      to { transform: translateX(5%) scale(1.06); opacity: 1; }
+    }
+    @keyframes twinkle { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+    @keyframes moonGlow {
+      from { box-shadow: 0 0 30px 8px rgba(232,197,107,.25); }
+      to { box-shadow: 0 0 55px 18px rgba(232,197,107,.45); }
+    }
+    @keyframes mist {
+      from { transform: translateX(-6%); opacity: .45; }
+      to { transform: translateX(7%); opacity: .8; }
+    }
+    @keyframes snow {
+      from { transform: translateY(0) translateX(0); }
+      to { transform: translateY(110vh) translateX(40px); }
+    }
+    @keyframes gleam {
+      0%, 100% { opacity: .55; }
+      50% { opacity: 1; }
+    }
+    @keyframes fire {
+      from { transform: scaleY(.85) scaleX(1); opacity: .75; }
+      to { transform: scaleY(1.15) scaleX(1.08); opacity: 1; }
+    }
+    @keyframes windows {
+      0%, 100% { opacity: .35; }
+      50% { opacity: 1; }
+    }
+    @keyframes sail {
+      from { transform: translateX(-220px); }
+      to { transform: translateX(2100px); }
+    }
+    @keyframes wave {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(-28px); }
+    }
+    @keyframes lamp {
+      0%, 100% { opacity: .55; }
+      50% { opacity: 1; }
+    }
+
+    nav, .page, footer { position: relative; z-index: 2; }
     nav {
       position: sticky;
       top: 0;
@@ -38,8 +176,8 @@
       align-items: center;
       justify-content: center;
       padding: 10px 16px;
-      background: rgba(14, 34, 56, .96);
-      backdrop-filter: blur(12px);
+      background: rgba(7, 16, 24, .78);
+      backdrop-filter: blur(14px);
       border-bottom: 1px solid rgba(201, 164, 92, .35);
     }
     nav a {
@@ -52,30 +190,25 @@
       border-radius: 999px;
     }
     nav a:hover { color: var(--gold); background: rgba(255,255,255,.06); }
+    nav a.file {
+      border: 1px solid var(--gold);
+      color: var(--gold);
+    }
+    .page {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 16px 24px;
+    }
     .hero {
       position: relative;
       overflow: hidden;
-      max-width: 1080px;
-      margin: 28px auto 0;
       padding: 48px 48px 40px;
       color: #f7f4ec;
-      background:
-        linear-gradient(120deg, rgba(14,34,56,.94) 0%, rgba(22,52,84,.78) 55%, rgba(14,34,56,.88) 100%),
-        repeating-linear-gradient(-18deg, transparent 0 18px, rgba(255,255,255,.03) 18px 19px),
-        linear-gradient(180deg, #2a5a86, #0e2238);
+      background: linear-gradient(120deg, rgba(14,34,56,.62), rgba(22,52,84,.38));
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(201, 164, 92, .32);
       border-radius: 28px;
-      box-shadow: 0 22px 50px rgba(14, 34, 56, .28);
-    }
-    .hero::after {
-      content: "";
-      position: absolute;
-      right: -40px;
-      bottom: -70px;
-      width: 280px;
-      height: 280px;
-      border: 18px solid rgba(201,164,92,.18);
-      border-radius: 50%;
-      pointer-events: none;
+      box-shadow: 0 22px 50px rgba(7, 16, 24, .35);
     }
     .hero .tag {
       display: inline-block;
@@ -103,8 +236,6 @@
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 12px;
-      position: relative;
-      z-index: 1;
     }
     .stat {
       padding: 14px 12px;
@@ -121,18 +252,14 @@
       color: #c5d3e2;
       font: 13px/1.35 "Segoe UI", system-ui, Arial, sans-serif;
     }
-    .wrap {
-      max-width: 1080px;
-      margin: 0 auto 72px;
-      padding: 8px 0 0;
-    }
     section {
       background: var(--paper);
+      backdrop-filter: blur(16px);
       margin-top: 22px;
       padding: 38px 44px 34px;
       border-radius: 22px;
-      border: 1px solid rgba(213, 222, 234, .9);
-      box-shadow: 0 10px 28px rgba(14, 34, 56, .06);
+      border: 1px solid rgba(255,255,255,.55);
+      box-shadow: 0 10px 28px rgba(7, 16, 24, .18);
     }
     h2 {
       display: flex;
@@ -154,10 +281,7 @@
       color: var(--navy-2);
     }
     p { margin: 0 0 14px; text-align: justify; }
-    .lead {
-      font-size: 20px;
-      color: #243044;
-    }
+    .lead { font-size: 20px; color: #243044; }
     .passport {
       display: grid;
       grid-template-columns: 180px 1fr;
@@ -249,10 +373,7 @@
       font: 700 12px/1.5 "Segoe UI", system-ui, Arial, sans-serif;
       letter-spacing: .04em;
     }
-    .qa {
-      display: grid;
-      gap: 12px;
-    }
+    .qa { display: grid; gap: 12px; }
     .qa article {
       padding: 16px 18px;
       background: var(--fog);
@@ -273,48 +394,218 @@
     footer {
       max-width: 1080px;
       margin: 0 auto 40px;
-      color: var(--muted);
+      color: #d7e2ef;
       text-align: center;
       font: 14px/1.4 "Segoe UI", system-ui, Arial, sans-serif;
+      text-shadow: 0 1px 8px rgba(0,0,0,.45);
     }
     @media (max-width: 900px) {
       .hero, section { padding: 26px 18px; border-radius: 16px; }
       .hero h1 { font-size: 32px; }
       .stats, .timeline, .grid, .passport { grid-template-columns: 1fr 1fr; }
+      .city-svg { height: 70%; }
     }
     @media (max-width: 620px) {
       .stats, .timeline, .grid, .passport { grid-template-columns: 1fr; }
       nav a { font-size: 11px; padding: 7px 8px; }
     }
+    @media (prefers-reduced-motion: reduce) {
+      .scene * { animation: none !important; }
+    }
     @media print {
-      nav { display: none; }
+      .scene, nav { display: none; }
       body { background: #fff; }
-      .hero, section { box-shadow: none; break-inside: avoid; }
+      section, .hero { box-shadow: none; backdrop-filter: none; }
     }
   </style>
 </head>
 <body>
+  <div class="scene" aria-hidden="true">
+    <div class="sky"></div>
+    <div class="stars"></div>
+    <div class="aurora"></div>
+    <div class="moon"></div>
+    <svg class="city-svg" viewBox="0 0 1600 720" preserveAspectRatio="xMidYMax slice">
+      <defs>
+        <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff3c4"/>
+          <stop offset="1" stop-color="#c9a45c"/>
+        </linearGradient>
+        <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#4a6078"/>
+          <stop offset="1" stop-color="#1c2c3c"/>
+        </linearGradient>
+        <linearGradient id="palace" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3e6a58"/>
+          <stop offset="1" stop-color="#1b3a32"/>
+        </linearGradient>
+        <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#7aa0c0" stop-opacity=".55"/>
+          <stop offset="1" stop-color="#0d2236"/>
+        </linearGradient>
+        <filter id="soft">
+          <feGaussianBlur stdDeviation="2"/>
+        </filter>
+      </defs>
+
+      <!-- far banks -->
+      <path d="M0 430 L90 410 L140 425 L210 395 L280 418 L360 388 L430 412 L520 372 L610 400 L700 360 L780 392 L860 350 L940 385 L1040 340 L1140 378 L1240 330 L1340 368 L1440 322 L1600 355 L1600 520 L0 520 Z" fill="#152433" opacity=".85"/>
+
+      <!-- Peter and Paul fortress -->
+      <g transform="translate(20,90)">
+        <rect x="0" y="120" width="280" height="90" rx="4" fill="url(#stone)"/>
+        <rect x="20" y="100" width="50" height="110" fill="#243446"/>
+        <rect x="210" y="95" width="46" height="115" fill="#243446"/>
+        <rect x="108" y="20" width="64" height="190" fill="#2b3f52"/>
+        <polygon points="140,-8 148,20 132,20" fill="url(#gold)"/>
+        <rect x="138" y="-118" width="5" height="118" fill="url(#gold)"/>
+        <circle cx="140.5" cy="-122" r="7" fill="#fff3c4" class="spire-glow"/>
+        <circle cx="140.5" cy="-132" r="3" fill="#e8c56b" class="spire-glow"/>
+        <g class="win" fill="#ffe7a3">
+          <rect x="120" y="50" width="8" height="14" rx="1"/>
+          <rect x="136" y="50" width="8" height="14" rx="1"/>
+          <rect x="152" y="50" width="8" height="14" rx="1"/>
+          <rect x="120" y="80" width="8" height="14" rx="1"/>
+          <rect x="136" y="80" width="8" height="14" rx="1"/>
+          <rect x="152" y="80" width="8" height="14" rx="1"/>
+        </g>
+      </g>
+
+      <!-- Admiralty -->
+      <g transform="translate(1230,100)">
+        <rect x="0" y="130" width="360" height="80" fill="url(#stone)"/>
+        <rect x="150" y="40" width="60" height="170" fill="#2a4054"/>
+        <rect x="168" y="-70" width="5" height="120" fill="url(#gold)"/>
+        <polygon points="170.5,-88 182,-70 159,-70" fill="url(#gold)"/>
+        <ellipse cx="170.5" cy="-94" rx="10" ry="4" fill="#e8c56b" class="spire-glow"/>
+        <g class="win2" fill="#ffe7a3">
+          <rect x="20" y="150" width="7" height="12"/>
+          <rect x="40" y="150" width="7" height="12"/>
+          <rect x="60" y="150" width="7" height="12"/>
+          <rect x="80" y="150" width="7" height="12"/>
+          <rect x="250" y="150" width="7" height="12"/>
+          <rect x="270" y="150" width="7" height="12"/>
+          <rect x="290" y="150" width="7" height="12"/>
+          <rect x="310" y="150" width="7" height="12"/>
+        </g>
+      </g>
+
+      <!-- St Isaac dome -->
+      <g transform="translate(1320,210)">
+        <rect x="20" y="90" width="160" height="100" fill="#3a4d62"/>
+        <ellipse cx="100" cy="90" rx="52" ry="22" fill="#d9c7a2"/>
+        <path d="M48 90 A52 58 0 0 1 152 90 Z" fill="#c9b48a"/>
+        <rect x="96" y="18" width="8" height="28" fill="url(#gold)"/>
+        <circle cx="100" cy="14" r="8" fill="#e8c56b" class="spire-glow"/>
+      </g>
+
+      <!-- Winter Palace / Hermitage -->
+      <g transform="translate(430,318)">
+        <rect x="0" y="95" width="430" height="110" fill="url(#palace)"/>
+        <rect x="0" y="80" width="430" height="18" fill="#d9c7a2"/>
+        <g fill="#d9c7a2">
+          <rect x="18" y="95" width="12" height="110"/>
+          <rect x="90" y="95" width="12" height="110"/>
+          <rect x="162" y="95" width="12" height="110"/>
+          <rect x="234" y="95" width="12" height="110"/>
+          <rect x="306" y="95" width="12" height="110"/>
+          <rect x="378" y="95" width="12" height="110"/>
+        </g>
+        <g class="win" fill="#ffe7a3">
+          <rect x="40" y="120" width="10" height="18"/>
+          <rect x="62" y="120" width="10" height="18"/>
+          <rect x="112" y="120" width="10" height="18"/>
+          <rect x="134" y="120" width="10" height="18"/>
+          <rect x="184" y="120" width="10" height="18"/>
+          <rect x="206" y="120" width="10" height="18"/>
+          <rect x="256" y="120" width="10" height="18"/>
+          <rect x="278" y="120" width="10" height="18"/>
+          <rect x="328" y="120" width="10" height="18"/>
+          <rect x="350" y="120" width="10" height="18"/>
+        </g>
+      </g>
+
+      <!-- Rostral column -->
+      <g transform="translate(300,200)">
+        <rect x="18" y="40" width="14" height="210" fill="#c9b48a"/>
+        <polygon points="25,20 40,48 10,48" fill="#b89a63"/>
+        <ellipse class="fire" cx="25" cy="12" rx="10" ry="16" fill="#ffb14a"/>
+        <ellipse class="fire" cx="25" cy="6" rx="5" ry="10" fill="#ffe08a"/>
+      </g>
+      <g transform="translate(1520,220)">
+        <rect x="18" y="40" width="14" height="192" fill="#c9b48a"/>
+        <polygon points="25,20 40,48 10,48" fill="#b89a63"/>
+        <ellipse class="fire" cx="25" cy="12" rx="10" ry="16" fill="#ffb14a"/>
+      </g>
+
+      <!-- Palace Bridge -->
+      <g transform="translate(430,430)">
+        <rect x="0" y="28" width="740" height="10" fill="#1a2836"/>
+        <rect x="0" y="22" width="740" height="6" fill="#c9a45c" opacity=".55"/>
+        <g fill="#0e1a24">
+          <rect x="40" y="38" width="8" height="46"/>
+          <rect x="160" y="38" width="8" height="52"/>
+          <rect x="360" y="38" width="8" height="58"/>
+          <rect x="560" y="38" width="8" height="50"/>
+          <rect x="680" y="38" width="8" height="44"/>
+        </g>
+        <g class="lamp-glow">
+          <circle cx="80" cy="18" r="6" fill="#ffe08a"/>
+          <circle cx="220" cy="18" r="6" fill="#ffe08a"/>
+          <circle cx="370" cy="18" r="6" fill="#ffe08a"/>
+          <circle cx="520" cy="18" r="6" fill="#ffe08a"/>
+          <circle cx="660" cy="18" r="6" fill="#ffe08a"/>
+        </g>
+      </g>
+
+      <!-- boat -->
+      <g class="boat">
+        <polygon points="40,500 150,500 138,516 52,516" fill="#0e1822"/>
+        <rect x="70" y="486" width="46" height="16" fill="#243446"/>
+        <rect x="84" y="458" width="5" height="30" fill="#d9c7a2"/>
+        <polygon points="89,458 89,478 118,478" fill="#e8eef6" opacity=".7"/>
+        <circle cx="78" cy="494" r="2.5" fill="#ffe08a"/>
+        <circle cx="108" cy="494" r="2.5" fill="#ffe08a"/>
+      </g>
+
+      <!-- water -->
+      <rect x="0" y="500" width="1600" height="220" fill="url(#water)"/>
+      <path class="wave1" d="M-40 540 Q 80 520 200 540 T 440 540 T 680 540 T 920 540 T 1160 540 T 1400 540 T 1640 540 L1640 720 L-40 720 Z" fill="#163044" opacity=".45"/>
+      <path class="wave2" d="M-80 575 Q 40 555 180 575 T 460 575 T 740 575 T 1020 575 T 1300 575 T 1580 575 L1580 720 L-80 720 Z" fill="#0f2436" opacity=".5"/>
+      <g opacity=".35" class="lamp-glow">
+        <ellipse cx="510" cy="545" rx="10" ry="4" fill="#ffe08a"/>
+        <ellipse cx="650" cy="545" rx="10" ry="4" fill="#ffe08a"/>
+        <ellipse cx="800" cy="545" rx="10" ry="4" fill="#ffe08a"/>
+        <ellipse cx="950" cy="545" rx="10" ry="4" fill="#ffe08a"/>
+      </g>
+      <rect x="0" y="488" width="1600" height="16" fill="#2a3848"/>
+    </svg>
+    <div class="mist"></div>
+    <div class="snow"></div>
+  </div>
+
   <nav>
     <a href="#pasport">Паспорт</a>
     <a href="#referat">Реферат</a>
     <a href="#istochniki">Источники</a>
     <a href="#rech">Речь 5 минут</a>
     <a href="#otvety">Ответы</a>
+    <a class="file" href="rech-i-otvety.txt" download>Скачать txt</a>
   </nav>
 
-  <header class="hero">
-    <div class="tag">Школьный проект · язык и культура края</div>
-    <h1>Язык и культура Санкт-Петербурга</h1>
-    <p>«Питерские» слова — это не шутка про Москву. Это живая речь города: в ней слышны дома, улицы, еда и несколько веков истории.</p>
-    <div class="stats">
-      <div class="stat"><b>1703</b><span>год основания города Петром I</span></div>
-      <div class="stat"><b>4 имени</b><span>Петербург, Петроград, Ленинград, снова Петербург</span></div>
-      <div class="stat"><b>6 слов</b><span>поребрик, парадная, батон, шаверма, греча, булка</span></div>
-      <div class="stat"><b>5 минут</b><span>готовая речь на защиту проекта</span></div>
-    </div>
-  </header>
+  <div class="page">
+    <header class="hero">
+      <div class="tag">Школьный проект · язык и культура края</div>
+      <h1>Язык и культура Санкт-Петербурга</h1>
+      <p>«Питерские» слова — это не шутка про Москву. Это живая речь города: в ней слышны дома, улицы, еда и несколько веков истории.</p>
+      <div class="stats">
+        <div class="stat"><b>1703</b><span>год основания города Петром I</span></div>
+        <div class="stat"><b>4 имени</b><span>Петербург, Петроград, Ленинград, снова Петербург</span></div>
+        <div class="stat"><b>6 слов</b><span>поребрик, парадная, батон, шаверма, греча, булка</span></div>
+        <div class="stat"><b>5 минут</b><span>готовая речь на защиту проекта</span></div>
+      </div>
+    </header>
 
-  <div class="wrap">
     <section id="pasport">
       <h2>Паспорт проекта <small>01</small></h2>
       <dl class="passport">
@@ -331,7 +622,7 @@
         <dt>Этапы</dt>
         <dd>Источники → примеры слов → реферат → речь на защиту.</dd>
         <dt>Результат</dt>
-        <dd>Реферат, карточки слов и устное выступление на 5 минут.</dd>
+        <dd>Реферат, карточки слов, сайт и отдельный txt с речью на 5 минут.</dd>
       </dl>
     </section>
 
@@ -396,7 +687,7 @@
         <h2>Текст выступления <small>04</small></h2>
         <div class="badge">5 минут · читай спокойно</div>
       </div>
-      <p class="note">Цифры слева — минуты. Читай в среднем темпе, делай короткие паузы после примеров. Имя вставь в первом абзаце.</p>
+      <p class="note">Цифры слева — минуты. Тот же текст лежит в отдельном файле <a href="rech-i-otvety.txt" download>rech-i-otvety.txt</a>. Имя вставь в первом абзаце.</p>
 
       <p><span class="beat">0:00</span> Здравствуйте. Меня зовут … . Тема моего проекта — «Язык и культура Санкт-Петербурга». Я хочу показать, что культура города живёт не только в музеях. Она живёт ещё и в обычных словах, которые люди говорят каждый день.</p>
       <p><span class="beat">0:25</span> Почему я выбрал именно этот город? Потому что его культура известна всем, а речь — почти нет. Все знают Эрмитаж, мосты и белые ночи. Но у Петербурга есть ещё одно лицо: свои слова. По ним сразу можно понять, что человек говорит «по-питерски». Мне показалось, что это хороший пример для темы «язык и культура края».</p>
@@ -414,7 +705,7 @@
 
     <section id="otvety">
       <h2>Как отвечать на вопросы <small>05</small></h2>
-      <p class="note">Это не читать вслух. Это шпаргалка, если учитель спросит.</p>
+      <p class="note">Это не читать вслух. Это шпаргалка, если учитель спросит. Те же ответы есть в файле <a href="rech-i-otvety.txt" download>rech-i-otvety.txt</a>.</p>
       <div class="qa">
         <article>
           <b>О чём проект?</b>
@@ -445,5 +736,22 @@
   </div>
 
   <footer>Проект по русскому языку · «Язык и культура моего края»</footer>
+
+  <script>
+    (function () {
+      var snow = document.querySelector(".snow");
+      if (!snow) return;
+      var html = "";
+      for (var i = 0; i < 42; i++) {
+        var left = Math.random() * 100;
+        var dur = 9 + Math.random() * 14;
+        var delay = -Math.random() * 18;
+        var size = 2 + Math.random() * 4;
+        var op = 0.35 + Math.random() * 0.55;
+        html += '<i style="left:' + left.toFixed(2) + "%;width:" + size.toFixed(1) + "px;height:" + size.toFixed(1) + "px;opacity:" + op.toFixed(2) + ";animation-duration:" + dur.toFixed(1) + "s;animation-delay:" + delay.toFixed(1) + 's"></i>';
+      }
+      snow.innerHTML = html;
+    })();
+  </script>
 </body>
 </html>
