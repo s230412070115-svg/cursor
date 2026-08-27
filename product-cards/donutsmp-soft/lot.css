@@ -1,0 +1,275 @@
+@font-face {
+  font-family: "Anton";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("assets/fonts/anton-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Comfortaa";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("assets/fonts/comfortaa-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Comfortaa";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("assets/fonts/comfortaa-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 800 900;
+  font-display: swap;
+  src: url("assets/fonts/nunito-black-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 800 900;
+  font-display: swap;
+  src: url("assets/fonts/nunito-black-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Fredoka";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("assets/fonts/fredoka-latin.woff2") format("woff2");
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+.lot {
+  position: relative;
+  width: 1080px;
+  height: 1080px;
+  overflow: hidden;
+  background:
+    url("assets/lot-bg.png") center / cover no-repeat,
+    radial-gradient(circle at 50% 30%, #fff8f1 0%, #ffd9c8 100%);
+  font-family: Nunito, Comfortaa, sans-serif;
+}
+
+.lot-glow {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 720px;
+  height: 420px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse, rgba(255, 255, 255, 0.7) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.logo {
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  width: 280px;
+  height: 280px;
+  transform: translateX(-50%);
+  object-fit: contain;
+  filter: drop-shadow(0 16px 28px rgba(232, 120, 90, 0.22));
+  z-index: 3;
+}
+
+.stage {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+
+.amount {
+  position: relative;
+  display: inline-block;
+  font-family: Anton, sans-serif;
+  font-size: 292px;
+  line-height: 0.82;
+  letter-spacing: 0.01em;
+  font-weight: 400;
+}
+
+.amount--long {
+  font-size: 236px;
+}
+
+.amount-depth,
+.amount-face {
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+}
+
+.amount-depth {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: #e25b8f;
+  user-select: none;
+  pointer-events: none;
+}
+
+.amount-face {
+  position: relative;
+  z-index: 2;
+  color: #fffaf3;
+  -webkit-text-stroke: 8px #e3b15a;
+  paint-order: stroke fill;
+  text-shadow:
+    0 2px 0 #fff,
+    0 18px 28px rgba(196, 80, 120, 0.22);
+}
+
+.instant {
+  position: absolute;
+  right: 28px;
+  top: 478px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 168px;
+  padding: 16px 14px 14px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 244, 236, 0.9));
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 16px 30px rgba(214, 96, 110, 0.18),
+    inset 0 1px 0 #fff;
+  transform: rotate(8deg);
+}
+
+.instant svg {
+  width: 34px;
+  height: 34px;
+  display: block;
+}
+
+.instant b {
+  font-family: Comfortaa, Nunito, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  color: #c4456e;
+  letter-spacing: 0.04em;
+}
+
+.copy {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 86px;
+  text-align: center;
+  z-index: 3;
+}
+
+.copy .line1 {
+  font-family: Nunito, Comfortaa, sans-serif;
+  font-weight: 900;
+  font-size: 34px;
+  letter-spacing: 0.12em;
+  color: #3d2a38;
+  text-transform: uppercase;
+}
+
+.copy .line2 {
+  margin-top: 8px;
+  font-family: Comfortaa, Nunito, sans-serif;
+  font-weight: 700;
+  font-size: 26px;
+  letter-spacing: 0.18em;
+  color: #c45b7a;
+  text-transform: uppercase;
+}
+
+.export-root,
+.export-root body {
+  width: 1080px;
+  height: 1080px;
+  overflow: hidden;
+  background: #ffe8d8;
+}
+
+body.studio {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 10% 10%, #fff7f2, transparent 40%),
+    linear-gradient(180deg, #ffe9df, #f7d0c8);
+  font-family: Nunito, Comfortaa, sans-serif;
+  color: #5a2d3c;
+}
+
+.studio-wrap {
+  width: min(1200px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 40px 0 80px;
+}
+
+.studio-head {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.studio-head h1 {
+  font-family: Fredoka, Comfortaa, sans-serif;
+  font-size: 36px;
+}
+
+.studio-head p {
+  margin-top: 8px;
+  opacity: 0.7;
+}
+
+.gallery {
+  display: grid;
+  gap: 36px;
+  justify-items: center;
+}
+
+.card-label {
+  text-align: center;
+  margin-bottom: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 13px;
+  opacity: 0.55;
+}
+
+.preview-frame {
+  width: 594px;
+  height: 594px;
+  overflow: hidden;
+  border-radius: 36px;
+  box-shadow: 0 22px 40px rgba(196, 90, 110, 0.2);
+}
+
+.preview-frame .lot {
+  transform: scale(0.55);
+  transform-origin: top left;
+}
+
+.lot-round {
+  border-radius: 0;
+}
+
+.preview-frame .lot {
+  border-radius: 0;
+}
