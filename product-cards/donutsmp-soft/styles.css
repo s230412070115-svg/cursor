@@ -282,18 +282,30 @@ body.studio {
   }
 }
 
+.preview-frame {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.preview-frame--square {
+  height: 626px;
+}
+
+.preview-frame--wide {
+  height: 518px;
+}
+
 .preview-scale-square {
   width: 1080px;
   height: 1080px;
-  transform: scale(0.62);
+  transform: scale(0.58);
   transform-origin: top center;
-  margin-bottom: calc(1080px * -0.38);
 }
 
 .preview-scale-wide {
   width: 1280px;
   height: 720px;
-  transform: scale(0.82);
+  transform: scale(0.72);
   transform-origin: top center;
-  margin-bottom: calc(720px * -0.18);
 }
