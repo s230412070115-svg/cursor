@@ -1,0 +1,311 @@
+@font-face {
+  font-family: "Fredoka";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("assets/fonts/fredoka-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Comfortaa";
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("assets/fonts/comfortaa-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Comfortaa";
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("assets/fonts/comfortaa-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 700 800;
+  font-display: swap;
+  src: url("assets/fonts/nunito-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 700 800;
+  font-display: swap;
+  src: url("assets/fonts/nunito-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --frosting: #ff7eb3;
+  --frosting-deep: #ff5a9e;
+  --cream: #fff6f4;
+  --blush: #ffe3ec;
+  --dough: #c47a3e;
+  --ink: #5a2d3c;
+  --gold: #f4c45a;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  background: #f7d5df;
+}
+
+body.studio {
+  min-height: 100vh;
+  font-family: Nunito, Comfortaa, sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 12% 18%, #fff7fb 0%, transparent 42%),
+    radial-gradient(circle at 88% 8%, #ffd6e8 0%, transparent 36%),
+    linear-gradient(180deg, #ffeaf1 0%, #f7d5df 100%);
+}
+
+.studio-wrap {
+  width: min(1280px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 48px 0 80px;
+}
+
+.studio-head {
+  text-align: center;
+  margin-bottom: 36px;
+}
+
+.studio-head h1 {
+  font-family: Fredoka, Comfortaa, sans-serif;
+  font-size: 42px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.studio-head p {
+  margin-top: 8px;
+  font-size: 18px;
+  opacity: 0.72;
+}
+
+.gallery {
+  display: grid;
+  gap: 40px;
+  justify-items: center;
+}
+
+.card-label {
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.55;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    0 24px 50px rgba(232, 108, 154, 0.22),
+    0 2px 0 rgba(255, 255, 255, 0.7) inset;
+}
+
+.card--square {
+  width: 1080px;
+  height: 1080px;
+  border-radius: 84px;
+  background:
+    radial-gradient(circle at 50% 32%, rgba(255, 255, 255, 0.2), transparent 44%),
+    url("assets/donut-hero.png") center -4% / 128% auto no-repeat,
+    linear-gradient(180deg, #ffd9e6 0%, #ffc3d8 100%);
+}
+
+.card--wide {
+  width: 1280px;
+  height: 720px;
+  border-radius: 64px;
+  background:
+    linear-gradient(90deg, rgba(255, 236, 242, 0.28) 0%, transparent 48%),
+    url("assets/card-scene.png") center / cover no-repeat;
+}
+
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.38);
+  border-radius: inherit;
+}
+
+.panel {
+  position: absolute;
+  left: 64px;
+  right: 64px;
+  bottom: 48px;
+  padding: 28px 40px 26px;
+  border-radius: 36px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 246, 249, 0.78));
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 18px 40px rgba(214, 96, 138, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  text-align: center;
+}
+
+.card--wide .panel {
+  left: 48px;
+  right: auto;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  width: 470px;
+  text-align: left;
+  padding: 42px 44px 36px;
+}
+
+.eyebrow {
+  font-family: Comfortaa, Nunito, sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #c45b86;
+}
+
+.brand {
+  margin-top: 4px;
+  font-family: Fredoka, Comfortaa, sans-serif;
+  font-weight: 700;
+  font-size: 80px;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  color: #fff;
+  text-shadow:
+    0 8px 0 #ff6aa6,
+    0 14px 24px rgba(255, 90, 150, 0.28);
+}
+
+.card--wide .brand {
+  font-size: 78px;
+}
+
+.product {
+  margin-top: 8px;
+  font-family: Fredoka, Comfortaa, sans-serif;
+  font-weight: 700;
+  font-size: 50px;
+  letter-spacing: 0.08em;
+  color: #ff7eb3;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.8);
+}
+
+.card--wide .product {
+  font-size: 48px;
+}
+
+.subtitle {
+  margin-top: 6px;
+  font-family: Comfortaa, Nunito, sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  color: rgba(90, 45, 60, 0.7);
+}
+
+.pills {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+.card--wide .pills {
+  justify-content: flex-start;
+}
+
+.pill {
+  font-family: Comfortaa, Nunito, sans-serif;
+  font-weight: 700;
+  font-size: 18px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  color: #b04a78;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 8px 16px rgba(255, 130, 170, 0.16);
+}
+
+.spark {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #ffe27a 55%, transparent 70%);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.export-root {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: transparent;
+}
+
+.export-root .card {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.export-root .card::after {
+  display: none;
+}
+
+@media (max-width: 1320px) {
+  .card--wide,
+  .card--square {
+    transform-origin: top center;
+  }
+}
+
+.preview-frame {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.preview-frame--square {
+  height: 626px;
+}
+
+.preview-frame--wide {
+  height: 518px;
+}
+
+.preview-scale-square {
+  width: 1080px;
+  height: 1080px;
+  transform: scale(0.58);
+  transform-origin: top center;
+}
+
+.preview-scale-wide {
+  width: 1280px;
+  height: 720px;
+  transform: scale(0.72);
+  transform-origin: top center;
+}

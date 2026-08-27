@@ -1,0 +1,193 @@
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 800 900;
+  font-display: swap;
+  src: url("assets/fonts/nunito-black-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 800 900;
+  font-display: swap;
+  src: url("assets/fonts/nunito-black-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Press Start 2P";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("assets/fonts/pressstart2p.ttf") format("truetype");
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+.pk {
+  position: relative;
+  width: 1280px;
+  height: 960px;
+  overflow: hidden;
+  font-family: Nunito, sans-serif;
+  color: #fff;
+  background:
+    linear-gradient(180deg, rgba(4, 18, 48, 0.35) 0%, rgba(4, 22, 58, 0.62) 55%, rgba(3, 16, 42, 0.82) 100%),
+    url("assets/playerok-mc-bg.png") center / cover no-repeat;
+}
+
+.safe {
+  position: absolute;
+  inset: 56px 64px 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.logo-row {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  margin-top: 4px;
+}
+
+.gem {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 12px rgba(80, 220, 255, 0.7));
+}
+
+.donut {
+  width: 196px;
+  height: 196px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 22px rgba(60, 180, 255, 0.85));
+}
+
+.kicker {
+  margin-top: 10px;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+}
+
+.brand {
+  margin-top: 2px;
+  font-size: 92px;
+  font-weight: 900;
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 22px rgba(70, 170, 255, 0.55), 0 6px 16px rgba(0, 0, 0, 0.5);
+}
+
+.brand span {
+  color: #3ec6ff;
+}
+
+.sub {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #d7f3ff;
+}
+
+.sub::before,
+.sub::after {
+  content: "";
+  width: 86px;
+  height: 2px;
+  background: #3ec6ff;
+  box-shadow: 0 0 8px #3ec6ff;
+}
+
+.amount {
+  margin-top: 22px;
+  min-width: 520px;
+  padding: 14px 36px 12px;
+  border: 3px solid #3ec6ff;
+  border-radius: 16px;
+  background: rgba(6, 28, 72, 0.78);
+  box-shadow: 0 0 22px rgba(50, 170, 255, 0.45), inset 0 0 18px rgba(40, 140, 255, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+
+.amount .val {
+  font-family: "Press Start 2P", Nunito, sans-serif;
+  font-size: 46px;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 0 12px rgba(90, 200, 255, 0.7);
+}
+
+.amount .mln {
+  font-size: 46px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.cards {
+  margin-top: 22px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 2px solid #3aa8e8;
+  border-radius: 14px;
+  background: rgba(8, 30, 70, 0.78);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.card svg {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+}
+
+.foot {
+  margin-top: 22px;
+  width: 100%;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 12px 10px;
+  border-radius: 12px;
+  background: rgba(4, 20, 52, 0.86);
+  border: 2px solid rgba(50, 160, 230, 0.55);
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+.foot span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.export-root,
+.export-root body {
+  width: 1280px;
+  height: 960px;
+  overflow: hidden;
+  background: #071428;
+}
