@@ -56,32 +56,37 @@
   height: 1080px;
   overflow: hidden;
   background:
-    linear-gradient(180deg, rgba(20, 92, 190, 0.22), rgba(18, 78, 170, 0.34)),
-    url("assets/lot-bg.png") center / cover no-repeat,
-    radial-gradient(circle at 50% 28%, #5eb4f6 0%, #1e6fcb 100%);
+    radial-gradient(circle at 50% 12%, #f4fbff 0%, #b7ddff 38%, #5aa7e8 100%);
   font-family: Nunito, Comfortaa, sans-serif;
 }
 
 .lot-glow {
   position: absolute;
   left: 50%;
-  top: 46%;
-  width: 720px;
-  height: 420px;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(ellipse, rgba(180, 220, 255, 0.35) 0%, transparent 70%);
+  top: 86px;
+  width: 520px;
+  height: 140px;
+  transform: translateX(-50%);
+  border: 10px solid rgba(255, 255, 255, 0.92);
+  border-radius: 50%;
+  box-shadow:
+    0 0 24px 8px rgba(140, 220, 255, 0.85),
+    0 0 48px 16px rgba(80, 180, 255, 0.35);
   pointer-events: none;
+  z-index: 1;
+  clip-path: inset(0 0 55% 0);
 }
 
 .logo {
   position: absolute;
-  top: -70px;
+  top: 8px;
   left: 50%;
-  width: 720px;
-  height: 720px;
+  width: 680px;
+  height: 560px;
   transform: translateX(-50%);
   object-fit: contain;
-  filter: drop-shadow(0 22px 36px rgba(10, 60, 140, 0.35));
+  object-position: center top;
+  filter: drop-shadow(0 18px 28px rgba(30, 90, 160, 0.28));
   z-index: 2;
 }
 
@@ -89,7 +94,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: 520px;
+  top: 620px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -100,14 +105,14 @@
   position: relative;
   display: inline-block;
   font-family: Anton, sans-serif;
-  font-size: 248px;
+  font-size: 220px;
   line-height: 0.82;
   letter-spacing: 0.01em;
   font-weight: 400;
 }
 
 .amount--long {
-  font-size: 196px;
+  font-size: 178px;
 }
 
 .amount-depth,
@@ -121,7 +126,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  color: #2f7ad4;
+  color: #3b8fe0;
   user-select: none;
   pointer-events: none;
 }
@@ -129,18 +134,18 @@
 .amount-face {
   position: relative;
   z-index: 2;
-  color: #f7fbff;
-  -webkit-text-stroke: 8px #7ec8ff;
+  color: #f6f1e6;
+  -webkit-text-stroke: 5px #d7c39a;
   paint-order: stroke fill;
   text-shadow:
     0 2px 0 #fff,
-    0 18px 28px rgba(40, 110, 190, 0.24);
+    0 16px 24px rgba(40, 110, 180, 0.22);
 }
 
 .instant {
   position: absolute;
   right: 28px;
-  top: 680px;
+  top: 655px;
   z-index: 4;
   display: flex;
   flex-direction: column;
@@ -185,10 +190,10 @@
 .copy .line1 {
   font-family: Nunito, Comfortaa, sans-serif;
   font-weight: 900;
-  font-size: 30px;
+  font-size: 32px;
   letter-spacing: 0.1em;
-  color: #eff6ff;
-  text-shadow: 0 3px 10px rgba(10, 50, 120, 0.45);
+  color: #16375c;
+  text-shadow: none;
   text-transform: uppercase;
 }
 
@@ -196,10 +201,10 @@
   margin-top: 8px;
   font-family: Comfortaa, Nunito, sans-serif;
   font-weight: 700;
-  font-size: 36px;
+  font-size: 30px;
   letter-spacing: 0.2em;
-  color: #fff;
-  text-shadow: 0 4px 12px rgba(10, 50, 120, 0.35);
+  color: #1f5ea8;
+  text-shadow: none;
   text-transform: uppercase;
 }
 
@@ -208,7 +213,7 @@
   width: 1080px;
   height: 1080px;
   overflow: hidden;
-  background: #1e6fcb;
+  background: #8ec8f5;
 }
 
 body.studio {
