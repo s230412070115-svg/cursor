@@ -56,8 +56,9 @@
   height: 1080px;
   overflow: hidden;
   background:
+    linear-gradient(180deg, rgba(20, 92, 190, 0.22), rgba(18, 78, 170, 0.34)),
     url("assets/lot-bg.png") center / cover no-repeat,
-    radial-gradient(circle at 50% 30%, #f4fbff 0%, #b9e4ff 100%);
+    radial-gradient(circle at 50% 28%, #5eb4f6 0%, #1e6fcb 100%);
   font-family: Nunito, Comfortaa, sans-serif;
 }
 
@@ -68,45 +69,45 @@
   width: 720px;
   height: 420px;
   transform: translate(-50%, -50%);
-  background: radial-gradient(ellipse, rgba(255, 255, 255, 0.7) 0%, transparent 70%);
+  background: radial-gradient(ellipse, rgba(180, 220, 255, 0.35) 0%, transparent 70%);
   pointer-events: none;
 }
 
 .logo {
   position: absolute;
-  top: -8px;
+  top: -70px;
   left: 50%;
-  width: 470px;
-  height: 470px;
+  width: 720px;
+  height: 720px;
   transform: translateX(-50%);
   object-fit: contain;
-  filter: drop-shadow(0 18px 32px rgba(70, 150, 210, 0.28));
-  z-index: 3;
+  filter: drop-shadow(0 22px 36px rgba(10, 60, 140, 0.35));
+  z-index: 2;
 }
 
 .stage {
   position: absolute;
   left: 0;
   right: 0;
-  top: 390px;
+  top: 520px;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 2;
+  z-index: 3;
 }
 
 .amount {
   position: relative;
   display: inline-block;
   font-family: Anton, sans-serif;
-  font-size: 268px;
+  font-size: 248px;
   line-height: 0.82;
   letter-spacing: 0.01em;
   font-weight: 400;
 }
 
 .amount--long {
-  font-size: 214px;
+  font-size: 196px;
 }
 
 .amount-depth,
@@ -139,7 +140,7 @@
 .instant {
   position: absolute;
   right: 28px;
-  top: 560px;
+  top: 680px;
   z-index: 4;
   display: flex;
   flex-direction: column;
@@ -176,7 +177,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 86px;
+  bottom: 54px;
   text-align: center;
   z-index: 3;
 }
@@ -184,9 +185,10 @@
 .copy .line1 {
   font-family: Nunito, Comfortaa, sans-serif;
   font-weight: 900;
-  font-size: 34px;
-  letter-spacing: 0.12em;
-  color: #16375c;
+  font-size: 30px;
+  letter-spacing: 0.1em;
+  color: #eff6ff;
+  text-shadow: 0 3px 10px rgba(10, 50, 120, 0.45);
   text-transform: uppercase;
 }
 
@@ -194,9 +196,10 @@
   margin-top: 8px;
   font-family: Comfortaa, Nunito, sans-serif;
   font-weight: 700;
-  font-size: 26px;
-  letter-spacing: 0.18em;
-  color: #2f7ad4;
+  font-size: 36px;
+  letter-spacing: 0.2em;
+  color: #fff;
+  text-shadow: 0 4px 12px rgba(10, 50, 120, 0.35);
   text-transform: uppercase;
 }
 
@@ -205,7 +208,7 @@
   width: 1080px;
   height: 1080px;
   overflow: hidden;
-  background: #d8f0ff;
+  background: #1e6fcb;
 }
 
 body.studio {
