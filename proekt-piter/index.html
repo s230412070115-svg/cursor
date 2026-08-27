@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Язык и культура Санкт-Петербурга</title>
+  <style>
+    :root {
+      --navy: #0e2238;
+      --navy-2: #163454;
+      --gold: #c9a45c;
+      --gold-2: #e6d3a3;
+      --fog: #eef3f8;
+      --paper: rgba(255, 252, 247, .9);
+      --ink: #1a2330;
+      --muted: #5a6574;
+      --line: #d7e0ea;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font: 18px/1.7 "Palatino Linotype", Palatino, "Iowan Old Style", Georgia, "Times New Roman", serif;
+      background: #071018;
+    }
+
+    /* --- animated Petersburg --- */
+    .scene {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .sky {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 78% 18%, rgba(232,197,107,.28) 0%, transparent 28%),
+        radial-gradient(ellipse at 50% 100%, rgba(90,140,190,.35) 0%, transparent 42%),
+        linear-gradient(180deg, #071018 0%, #10243c 38%, #2a4d72 68%, #6b8eae 86%, #c9b07a 100%);
+      animation: skyShift 22s ease-in-out infinite alternate;
+    }
+    .aurora {
+      position: absolute;
+      left: -10%;
+      right: -10%;
+      top: 8%;
+      height: 42%;
+      background:
+        radial-gradient(ellipse at 30% 70%, rgba(120, 190, 255, .22), transparent 55%),
+        radial-gradient(ellipse at 70% 40%, rgba(201, 164, 92, .18), transparent 50%);
+      filter: blur(18px);
+      animation: aurora 16s ease-in-out infinite alternate;
+    }
+    .stars {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(1.5px 1.5px at 8% 12%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 18% 28%, #fff, transparent),
+        radial-gradient(2px 2px at 27% 9%, #fff, transparent),
+        radial-gradient(1px 1px at 41% 18%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 55% 7%, #fff, transparent),
+        radial-gradient(1px 1px at 68% 22%, #fff, transparent),
+        radial-gradient(2px 2px at 81% 11%, #fff, transparent),
+        radial-gradient(1px 1px at 91% 26%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 12% 40%, #fff, transparent),
+        radial-gradient(1px 1px at 73% 36%, #fff, transparent);
+      animation: twinkle 4.5s ease-in-out infinite;
+      opacity: .85;
+    }
+    .moon {
+      position: absolute;
+      top: 9%;
+      right: 14%;
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff7d6, #e8c56b 55%, #c9a45c);
+      box-shadow: 0 0 40px 12px rgba(232, 197, 107, .35);
+      animation: moonGlow 8s ease-in-out infinite;
+    }
+    .city-svg {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 88%;
+    }
+    .mist {
+      position: absolute;
+      left: -20%;
+      right: -20%;
+      bottom: 8%;
+      height: 28%;
+      background: linear-gradient(180deg, transparent, rgba(210, 226, 240, .22) 40%, rgba(180, 205, 225, .18));
+      filter: blur(16px);
+      animation: mist 18s ease-in-out infinite alternate;
+    }
+    .snow { position: absolute; inset: 0; }
+    .snow i {
+      position: absolute;
+      top: -12px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #fff;
+      animation: snow linear infinite;
+    }
+    .spire-glow { animation: gleam 5s ease-in-out infinite; }
+    .fire { animation: fire 1.2s ease-in-out infinite alternate; transform-origin: center bottom; }
+    .win { animation: windows 3.8s steps(2) infinite; }
+    .win2 { animation: windows 5.2s steps(3) infinite reverse; }
+    .boat { animation: sail 42s linear infinite; }
+    .wave1 { animation: wave 7s ease-in-out infinite; }
+    .wave2 { animation: wave 9s ease-in-out infinite reverse; }
+    .lamp-glow { animation: lamp 2.6s ease-in-out infinite; }
+
+    @keyframes skyShift {
+      from { filter: saturate(1); }
+      to { filter: saturate(1.15) brightness(1.06); }
+    }
+    @keyframes aurora {
+      from { transform: translateX(-4%) scale(1); opacity: .7; }
+      to { transform: translateX(5%) scale(1.06); opacity: 1; }
+    }
+    @keyframes twinkle { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+    @keyframes moonGlow {
+      from { box-shadow: 0 0 30px 8px rgba(232,197,107,.25); }
+      to { box-shadow: 0 0 55px 18px rgba(232,197,107,.45); }
+    }
+    @keyframes mist {
+      from { transform: translateX(-6%); opacity: .45; }
+      to { transform: translateX(7%); opacity: .8; }
+    }
+    @keyframes snow {
+      from { transform: translateY(0) translateX(0); }
+      to { transform: translateY(110vh) translateX(40px); }
+    }
+    @keyframes gleam {
+      0%, 100% { opacity: .55; }
+      50% { opacity: 1; }
+    }
+    @keyframes fire {
+      from { transform: scaleY(.85) scaleX(1); opacity: .75; }
+      to { transform: scaleY(1.15) scaleX(1.08); opacity: 1; }
+    }
+    @keyframes windows {
+      0%, 100% { opacity: .35; }
+      50% { opacity: 1; }
+    }
+    @keyframes sail {
+      from { transform: translateX(-220px); }
+      to { transform: translateX(2100px); }
+    }
+    @keyframes wave {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(-28px); }
+    }
+    @keyframes lamp {
+      0%, 100% { opacity: .55; }
+      50% { opacity: 1; }
+    }
+
+    nav, .page, footer { position: relative; z-index: 2; }
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 4px;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 16px;
+      background: rgba(7, 16, 24, .78);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(201, 164, 92, .35);
+    }
+    nav a {
+      color: #e8eef6;
+      text-decoration: none;
+      font: 600 12px/1 "Segoe UI", system-ui, Arial, sans-serif;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: 8px 12px;
+      border-radius: 999px;
+    }
+    nav a:hover { color: var(--gold); background: rgba(255,255,255,.06); }
+    nav a.file {
+      border: 1px solid var(--gold);
+      color: var(--gold);
+    }
+    .page {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 16px 24px;
+    }
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 48px 48px 40px;
+      color: #f7f4ec;
+      background: linear-gradient(120deg, rgba(14,34,56,.62), rgba(22,52,84,.38));
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(201, 164, 92, .32);
+      border-radius: 28px;
+      box-shadow: 0 22px 50px rgba(7, 16, 24, .35);
+    }
+    .hero .tag {
+      display: inline-block;
+      margin-bottom: 14px;
+      padding: 7px 14px;
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      font: 600 12px/1 "Segoe UI", system-ui, Arial, sans-serif;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+    .hero h1 {
+      margin: 0 0 14px;
+      max-width: 16ch;
+      font: 750 46px/1.12 "Segoe UI", system-ui, Arial, sans-serif;
+      letter-spacing: -.02em;
+    }
+    .hero p {
+      margin: 0 0 26px;
+      max-width: 640px;
+      color: #d7e2ef;
+      font-size: 19px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .stat {
+      padding: 14px 12px;
+      border: 1px solid rgba(201,164,92,.28);
+      background: rgba(255,255,255,.05);
+      border-radius: 14px;
+    }
+    .stat b {
+      display: block;
+      color: var(--gold-2);
+      font: 750 22px/1.1 "Segoe UI", system-ui, Arial, sans-serif;
+    }
+    .stat span {
+      color: #c5d3e2;
+      font: 13px/1.35 "Segoe UI", system-ui, Arial, sans-serif;
+    }
+    section {
+      background: var(--paper);
+      backdrop-filter: blur(16px);
+      margin-top: 22px;
+      padding: 38px 44px 34px;
+      border-radius: 22px;
+      border: 1px solid rgba(255,255,255,.55);
+      box-shadow: 0 10px 28px rgba(7, 16, 24, .18);
+    }
+    h2 {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin: 0 0 18px;
+      font: 750 28px/1.2 "Segoe UI", system-ui, Arial, sans-serif;
+      color: var(--navy);
+    }
+    h2 small {
+      font: 600 12px/1 "Segoe UI", system-ui, Arial, sans-serif;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    h3 {
+      margin: 26px 0 10px;
+      font: 700 20px/1.3 "Segoe UI", system-ui, Arial, sans-serif;
+      color: var(--navy-2);
+    }
+    p { margin: 0 0 14px; text-align: justify; }
+    .lead { font-size: 20px; color: #243044; }
+    .passport {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 10px 18px;
+    }
+    .passport dt {
+      margin: 0;
+      color: var(--gold);
+      font: 700 13px/1.45 "Segoe UI", system-ui, Arial, sans-serif;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .passport dd { margin: 0; }
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 18px 0 22px;
+    }
+    .time {
+      padding: 16px 14px;
+      background: var(--fog);
+      border-top: 3px solid var(--gold);
+      border-radius: 0 0 12px 12px;
+    }
+    .time b {
+      display: block;
+      font: 700 15px/1.25 "Segoe UI", system-ui, Arial, sans-serif;
+      color: var(--navy);
+    }
+    .time span {
+      color: var(--muted);
+      font: 14px/1.4 "Segoe UI", system-ui, Arial, sans-serif;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 14px;
+      margin: 18px 0 22px;
+    }
+    .card {
+      background: linear-gradient(180deg, #f4f8fc, #eaf0f7);
+      border: 1px solid #d7e2ee;
+      border-radius: 16px;
+      padding: 16px 16px 14px;
+      box-shadow: 0 6px 16px rgba(14,34,56,.04);
+    }
+    .card b {
+      display: block;
+      font: 750 20px/1.2 "Segoe UI", system-ui, Arial, sans-serif;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+    .card span { color: var(--muted); font-size: 16px; }
+    .quote {
+      margin: 18px 0;
+      padding: 16px 20px;
+      border-left: 4px solid var(--gold);
+      background: #f6f0e2;
+      font-style: italic;
+    }
+    ol.sources { padding-left: 22px; }
+    ol.sources li { margin: 0 0 10px; }
+    .speech-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    .badge {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--navy);
+      color: #fff;
+      font: 700 12px/1 "Segoe UI", system-ui, Arial, sans-serif;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .speech p { font-size: 20px; line-height: 1.75; }
+    .beat {
+      display: inline-block;
+      min-width: 64px;
+      margin-right: 8px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--navy);
+      color: #fff;
+      font: 700 12px/1.5 "Segoe UI", system-ui, Arial, sans-serif;
+      letter-spacing: .04em;
+    }
+    .qa { display: grid; gap: 12px; }
+    .qa article {
+      padding: 16px 18px;
+      background: var(--fog);
+      border-radius: 14px;
+    }
+    .qa b {
+      display: block;
+      margin-bottom: 6px;
+      font: 700 16px/1.35 "Segoe UI", system-ui, Arial, sans-serif;
+      color: var(--navy);
+    }
+    .note {
+      margin-top: 8px;
+      color: var(--muted);
+      font: 15px/1.5 "Segoe UI", system-ui, Arial, sans-serif;
+      text-align: left;
+    }
+    footer {
+      max-width: 1080px;
+      margin: 0 auto 40px;
+      color: #d7e2ef;
+      text-align: center;
+      font: 14px/1.4 "Segoe UI", system-ui, Arial, sans-serif;
+      text-shadow: 0 1px 8px rgba(0,0,0,.45);
+    }
+    @media (max-width: 900px) {
+      .hero, section { padding: 26px 18px; border-radius: 16px; }
+      .hero h1 { font-size: 32px; }
+      .stats, .timeline, .grid, .passport { grid-template-columns: 1fr 1fr; }
+      .city-svg { height: 70%; }
+    }
+    @media (max-width: 620px) {
+      .stats, .timeline, .grid, .passport { grid-template-columns: 1fr; }
+      nav a { font-size: 11px; padding: 7px 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .scene * { animation: none !important; }
+    }
+    @media print {
+      .scene, nav { display: none; }
+      body { background: #fff; }
+      section, .hero { box-shadow: none; backdrop-filter: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="scene" aria-hidden="true">
+    <div class="sky"></div>
+    <div class="stars"></div>
+    <div class="aurora"></div>
+    <div class="moon"></div>
+    <svg class="city-svg" viewBox="0 0 1600 720" preserveAspectRatio="xMidYMax slice">
+      <defs>
+        <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff3c4"/>
+          <stop offset="1" stop-color="#c9a45c"/>
+        </linearGradient>
+        <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#4a6078"/>
+          <stop offset="1" stop-color="#1c2c3c"/>
+        </linearGradient>
+        <linearGradient id="palace" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3e6a58"/>
+          <stop offset="1" stop-color="#1b3a32"/>
+        </linearGradient>
+        <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#7aa0c0" stop-opacity=".55"/>
+          <stop offset="1" stop-color="#0d2236"/>
+        </linearGradient>
+        <filter id="soft">
+          <feGaussianBlur stdDeviation="2"/>
+        </filter>
+      </defs>
+
+      <!-- far banks -->
+      <path d="M0 430 L90 410 L140 425 L210 395 L280 418 L360 388 L430 412 L520 372 L610 400 L700 360 L780 392 L860 350 L940 385 L1040 340 L1140 378 L1240 330 L1340 368 L1440 322 L1600 355 L1600 520 L0 520 Z" fill="#152433" opacity=".85"/>
+
+      <!-- Peter and Paul fortress -->
+      <g transform="translate(20,90)">
+        <rect x="0" y="120" width="280" height="90" rx="4" fill="url(#stone)"/>
+        <rect x="20" y="100" width="50" height="110" fill="#243446"/>
+        <rect x="210" y="95" width="46" height="115" fill="#243446"/>
+        <rect x="108" y="20" width="64" height="190" fill="#2b3f52"/>
+        <polygon points="140,-8 148,20 132,20" fill="url(#gold)"/>
+        <rect x="138" y="-118" width="5" height="118" fill="url(#gold)"/>
+        <circle cx="140.5" cy="-122" r="7" fill="#fff3c4" class="spire-glow"/>
+        <circle cx="140.5" cy="-132" r="3" fill="#e8c56b" class="spire-glow"/>
+        <g class="win" fill="#ffe7a3">
+          <rect x="120" y="50" width="8" height="14" rx="1"/>
+          <rect x="136" y="50" width="8" height="14" rx="1"/>
+          <rect x="152" y="50" width="8" height="14" rx="1"/>
+          <rect x="120" y="80" width="8" height="14" rx="1"/>
+          <rect x="136" y="80" width="8" height="14" rx="1"/>
+          <rect x="152" y="80" width="8" height="14" rx="1"/>
+        </g>
+      </g>
+
+      <!-- Admiralty -->
+      <g transform="translate(1230,100)">
+        <rect x="0" y="130" width="360" height="80" fill="url(#stone)"/>
+        <rect x="150" y="40" width="60" height="170" fill="#2a4054"/>
+        <rect x="168" y="-70" width="5" height="120" fill="url(#gold)"/>
+        <polygon points="170.5,-88 182,-70 159,-70" fill="url(#gold)"/>
+        <ellipse cx="170.5" cy="-94" rx="10" ry="4" fill="#e8c56b" class="spire-glow"/>
+        <g class="win2" fill="#ffe7a3">
+          <rect x="20" y="150" width="7" height="12"/>
+          <rect x="40" y="150" width="7" height="12"/>
+          <rect x="60" y="150" width="7" height="12"/>
+          <rect x="80" y="150" width="7" height="12"/>
+          <rect x="250" y="150" width="7" height="12"/>
+          <rect x="270" y="150" width="7" height="12"/>
+          <rect x="290" y="150" width="7" height="12"/>
+          <rect x="310" y="150" width="7" height="12"/>
+        </g>
+      </g>
+
+      <!-- St Isaac dome -->
+      <g transform="translate(1320,210)">
+        <rect x="20" y="90" width="160" height="100" fill="#3a4d62"/>
+        <ellipse cx="100" cy="90" rx="52" ry="22" fill="#d9c7a2"/>
+        <path d="M48 90 A52 58 0 0 1 152 90 Z" fill="#c9b48a"/>
+        <rect x="96" y="18" width="8" height="28" fill="url(#gold)"/>
+        <circle cx="100" cy="14" r="8" fill="#e8c56b" class="spire-glow"/>
+      </g>
+
+      <!-- Winter Palace / Hermitage -->
+      <g transform="translate(430,318)">
+        <rect x="0" y="95" width="430" height="110" fill="url(#palace)"/>
+        <rect x="0" y="80" width="430" height="18" fill="#d9c7a2"/>
+        <g fill="#d9c7a2">
+          <rect x="18" y="95" width="12" height="110"/>
+          <rect x="90" y="95" width="12" height="110"/>
+          <rect x="162" y="95" width="12" height="110"/>
+          <rect x="234" y="95" width="12" height="110"/>
+          <rect x="306" y="95" width="12" height="110"/>
+          <rect x="378" y="95" width="12" height="110"/>
+        </g>
+        <g class="win" fill="#ffe7a3">
+          <rect x="40" y="120" width="10" height="18"/>
+          <rect x="62" y="120" width="10" height="18"/>
+          <rect x="112" y="120" width="10" height="18"/>
+          <rect x="134" y="120" width="10" height="18"/>
+          <rect x="184" y="120" width="10" height="18"/>
+          <rect x="206" y="120" width="10" height="18"/>
+          <rect x="256" y="120" width="10" height="18"/>
+          <rect x="278" y="120" width="10" height="18"/>
+          <rect x="328" y="120" width="10" height="18"/>
+          <rect x="350" y="120" width="10" height="18"/>
+        </g>
+      </g>
+
+      <!-- Rostral column -->
+      <g transform="translate(300,200)">
+        <rect x="18" y="40" width="14" height="210" fill="#c9b48a"/>
+        <polygon points="25,20 40,48 10,48" fill="#b89a63"/>
+        <ellipse class="fire" cx="25" cy="12" rx="10" ry="16" fill="#ffb14a"/>
+        <ellipse class="fire" cx="25" cy="6" rx="5" ry="10" fill="#ffe08a"/>
+      </g>
+      <g transform="translate(1520,220)">
+        <rect x="18" y="40" width="14" height="192" fill="#c9b48a"/>
+        <polygon points="25,20 40,48 10,48" fill="#b89a63"/>
+        <ellipse class="fire" cx="25" cy="12" rx="10" ry="16" fill="#ffb14a"/>
+      </g>
+
+      <!-- Palace Bridge -->
+      <g transform="translate(430,430)">
+        <rect x="0" y="28" width="740" height="10" fill="#1a2836"/>
+        <rect x="0" y="22" width="740" height="6" fill="#c9a45c" opacity=".55"/>
+        <g fill="#0e1a24">
+          <rect x="40" y="38" width="8" height="46"/>
+          <rect x="160" y="38" width="8" height="52"/>
+          <rect x="360" y="38" width="8" height="58"/>
+          <rect x="560" y="38" width="8" height="50"/>
+          <rect x="680" y="38" width="8" height="44"/>
+        </g>
+        <g class="lamp-glow">
+          <circle cx="80" cy="18" r="6" fill="#ffe08a"/>
+          <circle cx="220" cy="18" r="6" fill="#ffe08a"/>
+          <circle cx="370" cy="18" r="6" fill="#ffe08a"/>
+          <circle cx="520" cy="18" r="6" fill="#ffe08a"/>
+          <circle cx="660" cy="18" r="6" fill="#ffe08a"/>
+        </g>
+      </g>
+
+      <!-- boat -->
+      <g class="boat">
+        <polygon points="40,500 150,500 138,516 52,516" fill="#0e1822"/>
+        <rect x="70" y="486" width="46" height="16" fill="#243446"/>
+        <rect x="84" y="458" width="5" height="30" fill="#d9c7a2"/>
+        <polygon points="89,458 89,478 118,478" fill="#e8eef6" opacity=".7"/>
+        <circle cx="78" cy="494" r="2.5" fill="#ffe08a"/>
+        <circle cx="108" cy="494" r="2.5" fill="#ffe08a"/>
+      </g>
+
+      <!-- water -->
+      <rect x="0" y="500" width="1600" height="220" fill="url(#water)"/>
+      <path class="wave1" d="M-40 540 Q 80 520 200 540 T 440 540 T 680 540 T 920 540 T 1160 540 T 1400 540 T 1640 540 L1640 720 L-40 720 Z" fill="#163044" opacity=".45"/>
+      <path class="wave2" d="M-80 575 Q 40 555 180 575 T 460 575 T 740 575 T 1020 575 T 1300 575 T 1580 575 L1580 720 L-80 720 Z" fill="#0f2436" opacity=".5"/>
+      <g opacity=".35" class="lamp-glow">
+        <ellipse cx="510" cy="545" rx="10" ry="4" fill="#ffe08a"/>
+        <ellipse cx="650" cy="545" rx="10" ry="4" fill="#ffe08a"/>
+        <ellipse cx="800" cy="545" rx="10" ry="4" fill="#ffe08a"/>
+        <ellipse cx="950" cy="545" rx="10" ry="4" fill="#ffe08a"/>
+      </g>
+      <rect x="0" y="488" width="1600" height="16" fill="#2a3848"/>
+    </svg>
+    <div class="mist"></div>
+    <div class="snow"></div>
+  </div>
+
+  <nav>
+    <a href="#pasport">Паспорт</a>
+    <a href="#referat">Реферат</a>
+    <a href="#istochniki">Источники</a>
+    <a href="#rech">Речь 5 минут</a>
+    <a href="#otvety">Ответы</a>
+    <a class="file" href="referat.txt" download>Реферат.txt</a>
+    <a class="file" href="rech-i-otvety.txt" download>Речь.txt</a>
+  </nav>
+
+  <div class="page">
+    <header class="hero">
+      <div class="tag">Школьный проект · язык и культура края</div>
+      <h1>Язык и культура Санкт-Петербурга</h1>
+      <p>«Питерские» слова — это не шутка про Москву. Это живая речь города: в ней слышны дома, улицы, еда и несколько веков истории.</p>
+      <div class="stats">
+        <div class="stat"><b>1703</b><span>год основания города Петром I</span></div>
+        <div class="stat"><b>4 имени</b><span>Петербург, Петроград, Ленинград, снова Петербург</span></div>
+        <div class="stat"><b>6 слов</b><span>поребрик, парадная, батон, шаверма, греча, булка</span></div>
+        <div class="stat"><b>5 минут</b><span>готовая речь на защиту проекта</span></div>
+      </div>
+    </header>
+
+    <section id="pasport">
+      <h2>Паспорт проекта <small>01</small></h2>
+      <dl class="passport">
+        <dt>Тема</dt>
+        <dd>Язык и культура Санкт-Петербурга: особенности городской речи.</dd>
+        <dt>Цель</dt>
+        <dd>Показать, как местные слова отражают культуру города и связывают прошлое с настоящим.</dd>
+        <dt>Задачи</dt>
+        <dd>Выбрать период; описать стиль и жанр; найти влияние языка на культуру; показать связь времён; собрать примеры; подготовить выступление.</dd>
+        <dt>Период</dt>
+        <dd>От основания города в 1703 году до наших дней. Главный акцент — XIX–XXI века, когда «питерская» речь уже хорошо узнаваема.</dd>
+        <dt>Стиль и жанр</dt>
+        <dd>Публицистический стиль. Жанры — устная речь горожан, бытовая лексика, городские названия.</dd>
+        <dt>Этапы</dt>
+        <dd>Источники → примеры слов → реферат → речь на защиту.</dd>
+        <dt>Результат</dt>
+        <dd>Реферат, карточки слов, сайт и отдельные txt с рефератом, речью и ответами.</dd>
+      </dl>
+    </section>
+
+    <section id="referat">
+      <h2>Реферат <small>02</small></h2>
+      <p class="note">Тот же текст можно скачать файлом <a href="referat.txt" download>referat.txt</a> — удобно распечатать или сдать.</p>
+
+      <h3>Введение</h3>
+      <p class="lead">Санкт-Петербург называют культурной столицей России. Обычно при этом вспоминают Эрмитаж, разводные мосты и белые ночи. Но культура города живёт ещё и в речи. У Петербурга есть свои слова. Их не нужно учить по учебнику — их слышишь на улице, в парадной, в магазине. По нескольким таким словам сразу понятно: человек говорит «по-питерски».</p>
+      <p>Цель этой работы — показать, что местный язык не отделён от культуры. Он хранит память о том, как город строился, как в нём жили и как живут сейчас. Для школьного проекта это удобная тема: примеры короткие, а смысл большой. Слово здесь работает как деталь города — как фонарь, львы на мосту или шпиль Петропавловки.</p>
+
+      <h3>История, которая слышна в речи</h3>
+      <p>Город основал Пётр I в 1703 году. Петербург строился как «окно в Европу» и долго был столицей. Сюда ехали царедворцы, чиновники, моряки, купцы, рабочие, мастера и писатели. Из этой смеси людей сложился особый городской характер — и особая речь. Город рос быстро, на болотах, по строгому плану. Поэтому в языке остались и европейские следы, и привычки большого порта, и точность казённого города.</p>
+      <p>Даже имя города — уже история. Одно место, несколько имён. Каждое имя связано со своей эпохой. Так язык отмечает повороты культуры: империя, революция, советское время, возвращение исторического названия. Человек, который говорит «Петербург», «Питер» или вспоминает «Ленинград», уже выбирает не только слово, но и слой памяти.</p>
+
+      <div class="timeline">
+        <div class="time"><b>1703</b><span>Санкт-Петербург — «окно в Европу»</span></div>
+        <div class="time"><b>1914</b><span>Петроград — имя военного времени</span></div>
+        <div class="time"><b>1924</b><span>Ленинград — советская эпоха</span></div>
+        <div class="time"><b>1991</b><span>снова Санкт-Петербург</span></div>
+      </div>
+
+      <h3>Слова улицы и дома</h3>
+      <p>Самые известные «питерские» слова связаны с пространством города. В Москве край тротуара называют бордюром, в Петербурге — <b>поребриком</b>. Подъезд часто зовут <b>парадной</b>. Это не случайность. В старых доходных домах парадный вход был «лицом» здания: лестница, двери, лепнина. Слово осталось, хотя время изменилось. Получается, язык хранит архитектуру. Мы произносим привычное слово — и в нём остаётся старый Петербург.</p>
+      <p>Есть и другие приметы. <b>Палисадник</b> у дома, <b>двор-колодец</b>, <b>линия</b> на Васильевском острове. Человек, который так говорит, описывает не абстрактный город, а именно этот: с его дворами, геометрией улиц и привычкой смотреть на дом как на часть истории. Даже короткие названия вроде «Сенная», «Васька», «Петроградка» показывают, как жители сокращают большое пространство до своих маршрутов.</p>
+
+      <div class="grid">
+        <div class="card"><b>поребрик</b><span>в другом городе чаще скажут «бордюр»</span></div>
+        <div class="card"><b>парадная</b><span>вместо «подъезд»; память о старых домах</span></div>
+        <div class="card"><b>батон</b><span>так часто называют белый хлеб</span></div>
+        <div class="card"><b>шаверма</b><span>в Москве обычно говорят «шаурма»</span></div>
+        <div class="card"><b>греча</b><span>привычное питерское слово вместо «гречка»</span></div>
+        <div class="card"><b>булка</b><span>может означать сладкую выпечку, а не любой хлеб</span></div>
+      </div>
+
+      <h3>Быт, еда и повседневная культура</h3>
+      <p>Культура — это не только театр. Это ещё завтрак, магазин и разговор у кассы. Питерцы часто говорят <b>батон</b>, а не «булка», <b>греча</b>, а не «гречка», <b>шаверма</b>, а не «шаурма». Каждое такое слово — мелочь. Но вместе они складываются в городской портрет. Через еду видно, как речь держит привычку: человек называет привычные вещи так, как называли дома.</p>
+      <p>Язык здесь влияет на культуру узнаваемости. Человек может шутить: «Ты точно питерец, если говоришь поребрик». Шутка работает, потому что слово стало знаком принадлежности. Так речь помогает городу отличаться от других и сохранять своё лицо. В этом и есть влияние языка на культуру: слово не просто обозначает предмет, оно собирает людей в «своих».</p>
+
+      <div class="quote">Если люди спорят, как правильно: «поребрик» или «бордюр», значит, слово для них не пустое. Оно связано с чувством дома и с городской гордостью.</div>
+
+      <h3>Прошлое и настоящее</h3>
+      <p>Связь времён в Петербурге особенно заметна. Невский проспект, Васильевский остров, Петропавловская крепость — названия, которые несут историю. При этом слова вроде «поребрик» и «парадная» не ушли в музей. Их используют подростки, водители, продавцы. Значит, городская речь живая. Она не застыла в XIX веке и не растворилась в общем русском языке полностью.</p>
+      <p>Конечно, не все жители говорят одинаково. Молодёжь смешивает местные слова с общерусскими и со сленгом. Кто-то приехал из другого региона и говорит иначе. Но набор «питерских» примет всё равно узнаваем. Он держится не законом, а привычкой. А привычка — тоже часть культуры.</p>
+      <p>Для школьного исследования этого достаточно. Не обязательно доказывать, что все питерцы говорят одинаково. Достаточно показать набор устойчивых примеров и объяснить, откуда они берутся. Тогда язык края становится понятным не как список странных слов, а как часть культуры.</p>
+
+      <h3>Вывод</h3>
+      <p>Санкт-Петербург интересен не только дворцами. Его культура звучит в обычных словах. «Питерская» речь показывает, как город был построен, как в нём жили и как живут сейчас. Изучать язык края — значит изучать его характер. Поребрик, парадная, батон, шаверма — короткие слова, но за ними стоит большой город.</p>
+    </section>
+
+    <section id="istochniki">
+      <h2>Источники <small>03</small></h2>
+      <ol class="sources">
+        <li>История основания Санкт-Петербурга (1703) и его роль как столицы Российской империи.</li>
+        <li>Смена официальных названий города: Санкт-Петербург — Петроград — Ленинград — Санкт-Петербург.</li>
+        <li>Словарные и публицистические материалы о петербургской лексике: поребрик, парадная, батон, шаверма, греча, булка.</li>
+        <li>Наблюдение современной устной речи, городских названий и бытовых споров «по-питерски / по-московски».</li>
+      </ol>
+    </section>
+
+    <section id="rech" class="speech">
+      <div class="speech-head">
+        <h2>Текст выступления <small>04</small></h2>
+        <div class="badge">5 минут · читай спокойно</div>
+      </div>
+      <p class="note">Цифры слева — минуты. Тот же текст лежит в отдельном файле <a href="rech-i-otvety.txt" download>rech-i-otvety.txt</a>. Имя вставь в первом абзаце.</p>
+
+      <p><span class="beat">0:00</span> Здравствуйте. Меня зовут … . Тема моего проекта — «Язык и культура Санкт-Петербурга». Я хочу показать, что культура города живёт не только в музеях. Она живёт ещё и в обычных словах, которые люди говорят каждый день.</p>
+      <p><span class="beat">0:25</span> Почему я выбрал именно этот город? Потому что его культура известна всем, а речь — почти нет. Все знают Эрмитаж, мосты и белые ночи. Но у Петербурга есть ещё одно лицо: свои слова. По ним сразу можно понять, что человек говорит «по-питерски». Мне показалось, что это хороший пример для темы «язык и культура края».</p>
+      <p><span class="beat">0:50</span> Цель работы простая. Я хотел показать связь языка и культуры. Слово — это не только правило из учебника. Это память города и привычка его жителей. Если мы понимаем, почему человек говорит «парадная», а не «подъезд», мы уже понимаем кусочек городской истории.</p>
+      <p><span class="beat">1:15</span> Сначала о периоде. Город основал Пётр I в 1703 году. Петербург строился как «окно в Европу» и долго был столицей. Сюда приезжали разные люди: чиновники, моряки, купцы, рабочие, писатели. Из этой смеси сложился особый городской характер. И этот характер слышен в речи. Город рос быстро и по плану, поэтому в языке остались и европейские следы, и привычки большого порта.</p>
+      <p><span class="beat">1:50</span> Даже имя города уже рассказывает историю. Сначала Санкт-Петербург, потом Петроград, потом Ленинград, и снова Санкт-Петербург. Одно место — несколько имён. Каждое имя связано со своей эпохой: империя, война, советское время, возвращение старого названия. Так язык отмечает повороты культуры. Уже по имени города видно, как прошлое встречается с настоящим.</p>
+      <p><span class="beat">2:20</span> Теперь самые известные примеры. Они связаны с улицей и домом. В Москве говорят «бордюр», в Петербурге — поребрик. Подъезд часто называют парадной. Это важно. Слово «парадная» напоминает о парадных входах старых доходных домов. Получается, язык хранит архитектуру. Мы произносим короткое слово — и в нём остаётся старый Петербург.</p>
+      <p><span class="beat">2:55</span> Есть и другие городские приметы. Двор-колодец. Линии на Васильевском острове. Палисадник у дома. Человек, который так говорит, описывает не любой город. Он описывает именно этот: с его дворами, геометрией улиц и особым чувством дома. Даже короткие названия вроде «Петроградка» или «Васька» показывают, как жители делают большой город своим.</p>
+      <p><span class="beat">3:20</span> Культура живёт не только во дворцах. Она живёт в быту. Питерцы часто говорят батон, а не «булка». Греча, а не «гречка». Шаверма, а не «шаурма». Кажется, что это мелочи. Но из мелочей складывается городской характер. Так люди называют еду, так они шутят, так они узнают «своих». Слово здесь становится знаком: ты из этого города или нет.</p>
+      <p><span class="beat">3:50</span> Здесь видно влияние языка на культуру. Можно пошутить: «Ты точно питерец, если говоришь поребрик». Шутка работает, потому что все понимают: это не просто другое название. Это принадлежность к городу. Если люди спорят, как правильно говорить, значит, слово для них не пустое. Оно связано с домом и с городской гордостью.</p>
+      <p><span class="beat">4:15</span> Теперь о связи прошлого и настоящего. Старые названия — Невский проспект, Васильевский остров, Петропавловская крепость — несут историю. А слова вроде «поребрик» и «парадная» не ушли в музей. Их до сих пор говорят подростки, продавцы, водители. Значит, речь живая. Она не застыла в XIX веке и не растворилась полностью в общем русском языке.</p>
+      <p><span class="beat">4:40</span> Какой стиль я выбрал? Публицистический. А жанр — устная речь горожан, бытовые слова и городские названия. Я не разбирал сложные научные термины. Я смотрел на то, что слышно каждый день. На практике я собрал примеры, сравнил их с московскими вариантами и разложил по группам: дом, еда, история названий. Получилась небольшая карта речи города. Она короткая, но по ней уже виден характер Петербурга.</p>
+      <p><span class="beat">5:05</span> Короткий вывод. Санкт-Петербург интересен не только музеями. Его культура звучит в обычных словах. «Питерская» речь рассказывает, каким город был и каким остаётся. Изучать язык края — значит изучать его характер. Спасибо за внимание. Я готов ответить на ваши вопросы.</p>
+    </section>
+
+    <section id="otvety">
+      <h2>Как отвечать на вопросы <small>05</small></h2>
+      <p class="note">Это не читать вслух. Это шпаргалка, если учитель спросит. Те же ответы есть в файле <a href="rech-i-otvety.txt" download>rech-i-otvety.txt</a>.</p>
+      <div class="qa">
+        <article>
+          <b>О чём проект?</b>
+          О том, что у Петербурга есть свои слова, и эти слова показывают культуру города: дома, улицы, еду и историю названий.
+        </article>
+        <article>
+          <b>Какой период, стиль и жанр?</b>
+          Период — от 1703 года до наших дней, акцент на XIX–XXI века. Стиль — публицистический. Жанр — устная речь, бытовая лексика, городские названия.
+        </article>
+        <article>
+          <b>Как язык влияет на культуру?</b>
+          Слово становится знаком города. «Поребрик» и «парадная» не просто названия предметов. По ним узнают «своих», шутят и спорят. Значит, речь собирает городскую идентичность.
+        </article>
+        <article>
+          <b>Где связь прошлого и настоящего?</b>
+          Имена города менялись: Петербург — Петроград — Ленинград — Петербург. Старые названия улиц живут до сих пор. А «поребрик» и «парадная» говорят и сегодня.
+        </article>
+        <article>
+          <b>Почему не свой город / не Казань?</b>
+          Я выбрал Петербург, потому что его речь хорошо узнаваема и на ней удобно показать тему учебника. Это яркий пример языка большого города.
+        </article>
+        <article>
+          <b>Главный вывод одной фразой</b>
+          Язык края — часть культуры: в питерских словах слышны дома, привычки и история города.
+        </article>
+      </div>
+    </section>
+  </div>
+
+  <footer>Проект по русскому языку · «Язык и культура моего края»</footer>
+
+  <script>
+    (function () {
+      var snow = document.querySelector(".snow");
+      if (!snow) return;
+      var html = "";
+      for (var i = 0; i < 42; i++) {
+        var left = Math.random() * 100;
+        var dur = 9 + Math.random() * 14;
+        var delay = -Math.random() * 18;
+        var size = 2 + Math.random() * 4;
+        var op = 0.35 + Math.random() * 0.55;
+        html += '<i style="left:' + left.toFixed(2) + "%;width:" + size.toFixed(1) + "px;height:" + size.toFixed(1) + "px;opacity:" + op.toFixed(2) + ";animation-duration:" + dur.toFixed(1) + "s;animation-delay:" + delay.toFixed(1) + 's"></i>';
+      }
+      snow.innerHTML = html;
+    })();
+  </script>
+</body>
+</html>
