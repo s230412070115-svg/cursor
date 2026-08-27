@@ -1,0 +1,120 @@
+@font-face {
+  font-family: "Anton";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("assets/fonts/anton-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 800 900;
+  font-display: swap;
+  src: url("assets/fonts/nunito-black-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 800 900;
+  font-display: swap;
+  src: url("assets/fonts/nunito-black-latin.woff2") format("woff2");
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+.lot {
+  position: relative;
+  width: 1864px;
+  height: 1434px;
+  overflow: hidden;
+  background: url("assets/reference-2x.png") center / 100% 100% no-repeat;
+}
+
+.patch-num {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 27%;
+  height: 46%;
+  background: radial-gradient(ellipse at 50% 42%, #f5fafa 0%, #e7f3f3 48%, #d4ecee 100%);
+  z-index: 2;
+}
+
+.patch-cap {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 75.2%;
+  height: 8.2%;
+  background: linear-gradient(180deg, #e4efec 0%, #e7f1ee 100%);
+  z-index: 2;
+}
+
+.amount {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 31%;
+  text-align: center;
+  z-index: 3;
+  font-family: Anton, sans-serif;
+  font-size: 430px;
+  line-height: 0.86;
+  letter-spacing: 0.01em;
+}
+
+.amount--long {
+  font-size: 360px;
+}
+
+.amount-depth,
+.amount-face {
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+}
+
+.amount-depth {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  color: #3a8fd4;
+  user-select: none;
+  pointer-events: none;
+}
+
+.amount-face {
+  position: relative;
+  z-index: 2;
+  color: #f3eee3;
+  -webkit-text-stroke: 6px #d8c08a;
+  paint-order: stroke fill;
+  text-shadow: 0 18px 28px rgba(40, 90, 130, 0.18);
+}
+
+.line1 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 76.6%;
+  z-index: 3;
+  text-align: center;
+  font-family: Nunito, sans-serif;
+  font-weight: 900;
+  font-size: 52px;
+  letter-spacing: 0.08em;
+  color: #16324d;
+  text-transform: uppercase;
+}
+
+.export-root,
+.export-root body {
+  width: 1864px;
+  height: 1434px;
+  overflow: hidden;
+  background: #d8ecee;
+}
